@@ -1,0 +1,20 @@
+// Local/offline test configuration: same Worker without Vectorize and Workers AI
+// (not emulated locally), so retrieval falls back to D1 full-text search.
+{
+  "name": "proviso-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{ "binding": "DB", "database_name": "proviso", "migrations_dir": "migrations" }],
+  "kv_namespaces": [{ "binding": "CACHE" }],
+  "vars": {
+    "APP_ORIGIN": "http://localhost:5173",
+    "RP_ID": "localhost",
+    "MODEL_FAST": "claude-haiku-5-5",
+    "MODEL_SMART": "claude-sonnet-5-5",
+    "DAILY_LLM_CAP": "600",
+    "PER_IP_DAILY_ASSESS": "25",
+    "PER_IP_DAILY_COPILOT": "40",
+    "RETENTION_DAYS": "365"
+  }
+}

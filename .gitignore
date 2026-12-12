@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 .env 
+
+# local secrets and build output
+.dev.vars
+.wrangler/
+build/
