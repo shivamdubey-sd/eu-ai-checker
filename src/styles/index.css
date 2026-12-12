@@ -1,0 +1,91 @@
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/source-sans-3';
+@import 'tailwindcss';
+
+/* Proviso design tokens.
+   Petrol is the brand; violet is reserved for legal references (provision chips) so that
+   "this claim has a legal basis" is recognisable at a glance across the product. */
+@theme {
+  --font-sans: 'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #14202b;
+  --color-ink-2: #3e4d5b;
+  --color-muted: #5f6e7c;
+  --color-paper: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-line: #e2e6eb;
+  --color-line-strong: #cdd4dc;
+
+  --color-brand: #0f5463;
+  --color-brand-strong: #0a4250;
+  --color-brand-tint: #e5eff1;
+  --color-brand-ink: #0b3c47;
+
+  --color-cite: #5a3fc8;
+  --color-cite-tint: #efebfc;
+
+  --color-prohibited: #a3202a;
+  --color-prohibited-tint: #fbe9eb;
+  --color-high: #a8480a;
+  --color-high-tint: #fdeedf;
+  --color-transparency: #7a5d00;
+  --color-transparency-tint: #faf3d6;
+  --color-minimal: #23704a;
+  --color-minimal-tint: #e4f3ea;
+  --color-neutral: #4a5a68;
+  --color-neutral-tint: #edf0f3;
+
+  --radius-card: 10px;
+  --radius-control: 7px;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-size: 16px;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-feature-settings: 'kern', 'liga';
+}
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.012em;
+  color: var(--color-ink);
+  margin: 0;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* Surfaces: hierarchy by border weight, not by stacking shadows. */
+.panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.panel-quiet { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-control); }
+
+/* Provisional results get a dashed rule: uncertainty is visible, not hidden. */
+.provisional { border-style: dashed !important; }
+
+.prose-proviso p { margin: 0 0 0.6em; line-height: 1.55; }
+.prose-proviso ul { margin: 0.2em 0 0.6em 1.1em; padding: 0; list-style: disc; }
+.prose-proviso li { margin: 0.15em 0; line-height: 1.5; }
+.prose-proviso strong { font-weight: 650; }
+
+@keyframes trace-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.trace-in { animation: trace-in 260ms ease-out both; }
+
+@media print {
+  .no-print { display: none !important; }
+}
