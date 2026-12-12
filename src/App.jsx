@@ -5,6 +5,7 @@ const RISK_COLORS = {
   "High": { bg: "#1a0a00", badge: "#ff6b00", text: "#ffb366", border: "#ff6b00" },
   "Limited": { bg: "#0a0f1a", badge: "#3b82f6", text: "#93c5fd", border: "#3b82f6" },
   "Minimal": { bg: "#001a0a", badge: "#22c55e", text: "#86efac", border: "#22c55e" },
+  "Undetermined": { bg: "#0f0f14", badge: "#64748b", text: "#cbd5e1", border: "#64748b" },
   "Unknown": { bg: "#0f0f14", badge: "#6366f1", text: "#a5b4fc", border: "#6366f1" },
 };
 
@@ -15,8 +16,7 @@ const EXAMPLE_PRODUCTS = [
   "A content recommendation engine for a streaming platform",
 ];
 
-// ── Your n8n Webhook URL ─────────────────────────────────────────────────────
-const N8N_WEBHOOK_URL = "https://shivagh.app.n8n.cloud/webhook-test/eu-ai-act-check";
+// n8n logging now runs server-side and only when N8N_WEBHOOK_URL is configured.
 
 export default function EUAIActChecker() {
   const [product, setProduct] = useState("");
@@ -25,6 +25,9 @@ export default function EUAIActChecker() {
   const [error, setError] = useState(null);
   const [webhookSent, setWebhookSent] = useState(false);
 
+  const [followUps, setFollowUps] = useState([]);
+  const [answers, setAnswers] = useState({});
+
   async function checkCompliance() {
     if (!product.trim()) return;
     setLoading(true);
@@ -32,84 +35,36 @@ export default function EUAIActChecker() {
     setResult(null);
     setWebhookSent(false);
 
-    const prompt = `You are an expert on the EU AI Act (Regulation 2024/1689). Analyse the following AI product description and return a structured compliance assessment.
-
-Product description: "${product}"
-
-Respond ONLY with a valid JSON object and nothing else — no markdown, no backticks, no preamble. Use this exact structure:
-
-{
-  "riskTier": "Unacceptable | High | Limited | Minimal",
-  "riskTierReason": "One sentence explaining why this tier was assigned.",
-  "euAiActArticles": ["Article X – Name", "Article Y – Name"],
-  "complianceGaps": [
-    { "gap": "Short gap title", "detail": "Explanation of the gap and what the company must do." }
-  ],
-  "requiredActions": [
-    "Concrete action the company must take (max 15 words each)"
-  ],
-  "prohibitedPractices": true,
-  "prohibitedDetail": "Only if prohibitedPractices is true: explain what prohibited practice applies.",
-  "registrationRequired": true,
-  "registrationDetail": "Explain if/why the system must be registered in the EU database.",
-  "humanOversightRequired": true,
-  "timeToComply": "e.g. August 2025 (already in force) / August 2026 / 2027",
-  "summaryVerdict": "2-3 sentence plain-English summary of the overall compliance situation and urgency."
-}`;
+    // Fold answers to earlier follow-up questions into the description.
+    const answered = followUps
+      .map((q, i) => (answers[i] && answers[i].trim() ? `Q: ${q}\nA: ${answers[i].trim()}` : null))
+      .filter(Boolean);
+    const description = answered.length ? `${product.trim()}\n\nAdditional details:\n${answered.join("\n")}` : product.trim();
 
     try {
-      // ── Step 1: Call Claude API ──────────────────────────────────────────
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
+      const response = await fetch("/api/assess", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": import.meta.env.VITE_ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 1000,
-          messages: [{ role: "user", content: prompt }],
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description }),
       });
-
-      const data = await response.json();
-      const raw = data.content?.map(i => i.text || "").join("") || "";
-      const clean = raw.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(clean);
-
-      // ── Step 2: Send result to n8n Webhook ──────────────────────────────
-      try {
-        await fetch(N8N_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            productDescription: product,
-            riskTier: parsed.riskTier,
-            riskTierReason: parsed.riskTierReason,
-            summaryVerdict: parsed.summaryVerdict,
-            complianceGaps: parsed.complianceGaps,
-            requiredActions: parsed.requiredActions,
-            prohibitedPractices: parsed.prohibitedPractices,
-            prohibitedDetail: parsed.prohibitedDetail,
-            registrationRequired: parsed.registrationRequired,
-            registrationDetail: parsed.registrationDetail,
-            humanOversightRequired: parsed.humanOversightRequired,
-            timeToComply: parsed.timeToComply,
-            euAiActArticles: parsed.euAiActArticles,
-            checkedAt: new Date().toISOString(),
-          }),
-        });
-        setWebhookSent(true);
-      } catch (webhookError) {
-        // Webhook failure does not break the main app
-        console.log("Webhook error:", webhookError);
+      let data = null;
+      try { data = await response.json(); } catch { /* non-JSON error page */ }
+      if (!response.ok) {
+        setError(data?.error?.message || `The assessment service returned an error (${response.status}). Please try again.`);
+        return;
       }
-
-      setResult(parsed);
-    } catch (err) {
-      setError("Something went wrong analysing your product. Please try again.");
+      if (data.status === "needs_info") {
+        setFollowUps(data.followUpQuestions || []);
+        setAnswers({});
+        setResult(null);
+        return;
+      }
+      setFollowUps([]);
+      setAnswers({});
+      setWebhookSent(Boolean(data.logged));
+      setResult(data);
+    } catch {
+      setError("Could not reach the assessment service. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -234,7 +189,30 @@ Respond ONLY with a valid JSON object and nothing else — no markdown, no backt
             background: "#001a0a", border: "1px solid #22c55e",
             borderRadius: "8px", fontSize: "12px", color: "#86efac",
           }}>
-            ✅ Result logged to Google Sheets and email sent via n8n
+            ✅ Result logged via n8n workflow
+          </div>
+        )}
+
+        {followUps.length > 0 && !loading && (
+          <div style={{
+            marginTop: "16px", padding: "18px",
+            background: "#0d0d14", border: "1px solid #6366f1",
+            borderRadius: "10px", fontSize: "13px",
+          }}>
+            <div style={{ fontWeight: 700, color: "#a5b4fc", marginBottom: "4px" }}>A few details are needed before classifying</div>
+            <div style={{ color: "#94a3b8", marginBottom: "14px" }}>
+              The EU AI Act classifies systems by intended purpose and use. Answer what you can, then check again.
+            </div>
+            {followUps.map((q, i) => (
+              <label key={i} style={{ display: "block", marginBottom: "12px" }}>
+                <span style={{ display: "block", color: "#e2e8f0", marginBottom: "6px" }}>{q}</span>
+                <input
+                  value={answers[i] || ""}
+                  onChange={e => setAnswers({ ...answers, [i]: e.target.value })}
+                  style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px", background: "#0a0a0f", border: "1px solid #1e2030", borderRadius: "8px", color: "#e2e8f0", fontSize: "13px" }}
+                />
+              </label>
+            ))}
           </div>
         )}
 
