@@ -2,6 +2,7 @@ import { handleAnalyze, handleExtract } from './assess';
 import { currentUser, deleteAccount, loginOptions, loginVerify, logout, registerOptions, registerVerify, requireUser } from './auth';
 import { handleCopilot } from './copilot';
 import type { Env } from './env';
+import { cloudflarePlatform } from './platform';
 import { HttpError, checkOrigin, errorResponse, json, readJson } from './http';
 import { kbStatus, provision, purgeExpired, runMonitor, search, toc } from './regulation';
 import { rateLimit, requireHuman, verifyTurnstile } from './security';
@@ -24,13 +25,13 @@ const routes: [string, RegExp, Handler][] = [
     const user = await currentUser(env, req);
     await requireHuman(env, req, Boolean(user));
     await rateLimit(env, req, 'assess', user?.id);
-    return json(await handleExtract(env, await readJson(req, 80_000)));
+    return json(await handleExtract(env, cloudflarePlatform(env), await readJson(req, 80_000)));
   }],
   ['POST', /^\/api\/assess\/analyze$/, async (req, env) => {
     const user = await currentUser(env, req);
     await requireHuman(env, req, Boolean(user));
     await rateLimit(env, req, 'assess', user?.id);
-    return json(await handleAnalyze(env, await readJson(req, 120_000)));
+    return json(await handleAnalyze(env, cloudflarePlatform(env), await readJson(req, 120_000)));
   }],
 
   // Copilot
@@ -38,7 +39,7 @@ const routes: [string, RegExp, Handler][] = [
     const user = await currentUser(env, req);
     await requireHuman(env, req, Boolean(user));
     await rateLimit(env, req, 'copilot', user?.id);
-    return json(await handleCopilot(env, await readJson(req, 20_000)));
+    return json(await handleCopilot(env, cloudflarePlatform(env), await readJson(req, 20_000)));
   }],
 
   // Regulation explorer

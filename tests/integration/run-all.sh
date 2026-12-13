@@ -26,5 +26,23 @@ for mode in good bad; do
   pkill -f "wrangler dev" 2>/dev/null || true
   sleep 1
 done
+# Same checks against the Vercel Functions build of the API (in-memory platform)
+rm -rf build/vercel-sim && mkdir -p build/vercel-sim/kb
+npx esbuild "api/[...path].ts" --bundle --platform=node --format=esm --outfile=build/vercel-sim/api.mjs --log-level=warning
+node -e "import('./scripts/eurlex-parser.mjs').then(m=>{const fs=require('fs');const c=m.parseConsolidated(fs.readFileSync('tests/fixtures/eurlex-sample.html','utf8'),{sourceUrl:'https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727',version:'test'});fs.writeFileSync('build/vercel-sim/kb/corpus.json',JSON.stringify({meta:{consolidated_version:'20260727'},chunks:c}))})"
+cat > build/vercel-sim/serve.mjs <<'JS'
+import http from 'node:http';
+process.env.ANTHROPIC_API_KEY = 'test-key'; process.env.ANTHROPIC_BASE_URL = 'http://127.0.0.1:8788'; process.env.APP_ORIGIN = 'http://localhost:5173';
+const { default: handler } = await import('./api.mjs');
+http.createServer((req, res) => handler(req, res)).listen(8787, '127.0.0.1');
+JS
+for mode in good bad; do
+  MOCK_MODE=$mode node tests/integration/mock-anthropic.mjs > /tmp/mock-v-$mode.log 2>&1 & MOCK=$!
+  (cd build/vercel-sim && node serve.mjs) & SRV=$!
+  for i in $(seq 1 30); do curl -sf http://127.0.0.1:8787/api/health >/dev/null && break; sleep 1; done
+  MOCK_MODE=$mode node tests/integration/api.check.mjs || status=1
+  kill $MOCK $SRV 2>/dev/null || true
+  sleep 1
+done
 node eval/run-eval.mjs
 exit $status

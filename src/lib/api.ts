@@ -84,7 +84,7 @@ export interface CopilotResponse {
 }
 
 export const api = {
-  health: () => raw<{ ok: boolean; ai: boolean; turnstile: boolean; semanticSearch: boolean }>('/api/health'),
+  health: () => raw<{ ok: boolean; ai: boolean; turnstile: boolean; semanticSearch: boolean; platform?: string }>('/api/health'),
   extract: (description: string, previous?: { facts: Facts; meta: Record<string, FactMeta> } | null) => guarded<ExtractResponse>('/api/assess/extract', { description, previous }),
   analyze: (description: string, facts: Facts, meta: Record<string, FactMeta>) => guarded<AnalyzeResponse>('/api/assess/analyze', { description, facts, meta }),
   copilot: (question: string, context: { systemName: string; category: string; purpose: string; obligations: string[] } | null) => guarded<CopilotResponse>('/api/copilot', { question, context }),

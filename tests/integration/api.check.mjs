@@ -16,17 +16,20 @@ async function test(name, fn) {
   try { await fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name, e.message]); }
 }
 
+const health = await (await fetch(BASE + '/api/health')).json();
+const VERCEL = health.platform === 'vercel';
 await test('rejects foreign origin', async () => {
   const r = await call('/api/verify-human', { method: 'POST', body: { token: 'x' }, origin: 'https://evil.example' });
   assert.equal(r.status, 403);
 });
 await test('LLM endpoints require human verification', async () => {
+  if (VERCEL && !health.turnstile) return; // fallback without Turnstile: per-IP limits only
   const r = await call('/api/assess/extract', { method: 'POST', body: { description: 'An AI hiring tool that ranks applicants' }, withCookie: false });
   assert.equal(r.status, 401);
 });
 await test('human verification issues cookie', async () => {
   const r = await call('/api/verify-human', { method: 'POST', body: { token: 'dev' } });
-  assert.equal(r.status, 200); assert.ok(cookie.startsWith('pv_h='));
+  assert.equal(r.status, 200); if (!VERCEL) assert.ok(cookie.startsWith('pv_h='));
 });
 await test('rejects too-short descriptions', async () => {
   const r = await call('/api/assess/extract', { method: 'POST', body: { description: 'AI' } });
@@ -87,9 +90,10 @@ await test('regulation: provision lookup and search', async () => {
   const d = await call('/api/regulation/search?q=article%204');
   assert.equal(d.json.methods[0], 'direct reference');
 });
-await test('workspace requires sign-in', async () => {
+await test('workspace requires sign-in (or reports accounts unavailable on the fallback)', async () => {
   const r = await call('/api/workspace');
-  assert.equal(r.status, 401);
+  if (VERCEL) { assert.equal(r.status, 503); assert.equal(r.json.error.code, 'accounts_unavailable'); }
+  else assert.equal(r.status, 401);
 });
 await test('unknown routes 404 with JSON error', async () => {
   const r = await call('/api/nope');
@@ -98,9 +102,9 @@ await test('unknown routes 404 with JSON error', async () => {
 
 for (const r of results) console.log(r.join('  '));
 const failed = results.filter((r) => r[0] === 'FAIL').length;
-console.log(`\n${results.length - failed}/${results.length} passed (mock mode: ${MODE})`);
+console.log(`\n${results.length - failed}/${results.length} passed (mock mode: ${MODE}, platform: ${health.platform ?? 'cloudflare'})`);
 import('node:fs').then((fs) => {
   fs.mkdirSync('build', { recursive: true });
-  fs.writeFileSync(`build/integration-${MODE}.json`, JSON.stringify({ total: results.length, passed: results.length - failed }));
+  fs.writeFileSync(`build/integration-${VERCEL ? 'vercel-' : ''}${MODE}.json`, JSON.stringify({ total: results.length, passed: results.length - failed }));
   process.exit(failed ? 1 : 0);
 });

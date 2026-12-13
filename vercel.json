@@ -5,10 +5,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://proviso-api.WORKERS_SUBDOMAIN.workers.dev/api/:path*"
-    },
-    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
@@ -52,6 +48,10 @@
   "functions": {
     "api/assess.js": {
       "maxDuration": 60
+    },
+    "api/[...path].ts": {
+      "maxDuration": 60,
+      "includeFiles": "kb/corpus.json"
     }
   }
 }

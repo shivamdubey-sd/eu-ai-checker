@@ -1,6 +1,9 @@
 import type { Env } from './env';
 import { HttpError } from './http';
 
+// Previous-generation models used only if the configured model is rejected for this API key.
+const FALLBACK: Record<string, string> = { 'claude-sonnet-5-5': 'claude-sonnet-4-6', 'claude-haiku-5-5': 'claude-haiku-4-5-20251001' };
+
 export interface ToolDef {
   name: string;
   description: string;
@@ -17,6 +20,8 @@ export interface LlmCall<T> {
 
 // USD per million tokens [input, output, cache read, cache write 5m], per the Claude pricing page (Dec 2026).
 const PRICES: Record<string, [number, number, number, number]> = {
+  'claude-sonnet-4-6': [3, 15, 0.3, 3.75],
+  'claude-haiku-4-5-20251001': [1, 5, 0.1, 1.25],
   'claude-haiku-5-5': [0.1, 0.5, 0.01, 0.125],
   'claude-sonnet-5-5': [2, 10, 0.1, 2.5],
 };
@@ -47,7 +52,7 @@ export async function callTool<T>(
   opts: { model: string; system: string; user: string; tool: ToolDef; maxTokens: number },
 ): Promise<LlmCall<T>> {
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, 'ai_unavailable', 'AI analysis is not configured on this deployment yet. Rule-based classification still works.');
-  const body = {
+  const body: Record<string, unknown> = {
     model: opts.model,
     max_tokens: opts.maxTokens,
     system: [{ type: 'text', text: opts.system, cache_control: { type: 'ephemeral' } }],
@@ -75,6 +80,12 @@ export async function callTool<T>(
       if (!r.ok) {
         const txt = await r.text();
         console.error('anthropic error', r.status, txt.slice(0, 500));
+        const fb = FALLBACK[body.model as string];
+        if ((r.status === 404 || (r.status === 400 && /model/i.test(txt))) && fb) {
+          body.model = fb; // model unavailable to this key: degrade to the previous generation
+          attempt--;
+          continue;
+        }
         if (/credit balance|billing/i.test(txt)) throw new HttpError(503, 'ai_billing', 'AI analysis is temporarily unavailable. Rule-based classification still works.');
         throw new HttpError(502, 'ai_error', 'The AI service rejected the request.');
       }
@@ -93,9 +104,9 @@ export async function callTool<T>(
       }
       const u = data.usage;
       const usage = { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 };
-      const p = PRICES[opts.model] ?? [3, 15, 0.3, 3.75];
+      const p = PRICES[body.model as string] ?? [3, 15, 0.3, 3.75];
       const costUsd = (usage.input * p[0] + usage.output * p[1] + usage.cacheRead * p[2] + usage.cacheWrite * p[3]) / 1e6;
-      return { output: parsed, model: opts.model, usage, latencyMs: Date.now() - t0, costUsd };
+      return { output: parsed, model: body.model as string, usage, latencyMs: Date.now() - t0, costUsd };
     } catch (e) {
       if (e instanceof HttpError) throw e;
       lastErr = e instanceof Error ? e.message : String(e);

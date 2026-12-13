@@ -27,9 +27,11 @@ out.unitTests = { total: tests.length, passed: tests.filter((t) => t.status === 
 
 // 2. Integration results are written by tests/integration/run-all.sh when available.
 const read = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null);
-const good = read('build/integration-good.json');
-const bad = read('build/integration-bad.json');
-if (good || bad) out.integration = { total: (good?.total ?? 0) + (bad?.total ?? 0), passed: (good?.passed ?? 0) + (bad?.passed ?? 0), adversarialTotal: bad?.total ?? 0, adversarialPassed: bad?.passed ?? 0 };
+const runs = ['good', 'bad', 'vercel-good', 'vercel-bad'].map((m) => [m, read(`build/integration-${m}.json`)]).filter(([, r]) => r);
+if (runs.length) {
+  const sum = (f, pred = () => true) => runs.filter(([m]) => pred(m)).reduce((a, [, r]) => a + r[f], 0);
+  out.integration = { total: sum('total'), passed: sum('passed'), adversarialTotal: sum('total', (m) => m.endsWith('bad')), adversarialPassed: sum('passed', (m) => m.endsWith('bad')), runtimes: runs.some(([m]) => m.startsWith('vercel')) ? 2 : 1 };
+}
 out.integration ??= { total: 0, passed: 0, adversarialTotal: 0, adversarialPassed: 0 };
 out.generatedAt = new Date().toISOString();
 fs.writeFileSync('src/data/eval-results.json', JSON.stringify(out, null, 2) + '\n');

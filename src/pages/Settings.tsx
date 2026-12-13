@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { Download, KeyRound, LogOut, Trash2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Field, InfoNote, PageHeader, Panel, inputCls } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import type { AISystem } from '@/lib/model';
@@ -12,6 +12,10 @@ export default function Settings() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: 'brand' | 'warn'; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [accounts, setAccounts] = useState<boolean | null>(null);
+  useEffect(() => {
+    api.health().then((h) => setAccounts(h.platform !== 'vercel')).catch(() => setAccounts(false));
+  }, []);
 
   const run = async (label: string, fn: () => Promise<void>) => {
     setBusy(label);
@@ -76,6 +80,11 @@ export default function Settings() {
                 <p className="text-[13.5px] text-ink-2 mt-1">Permanently deletes your account, passkeys, saved systems and audit events from our database. This cannot be undone. Data in this browser is not affected.</p>
                 <Button className="mt-3" variant="danger" loading={busy === 'delete'} icon={<Trash2 className="size-4" />} onClick={() => confirm('Permanently delete your account and all server-side data?') && run('delete', async () => { await api.deleteAccount(); setUser(null); setMsg({ tone: 'brand', text: 'Your account and all server-side data were deleted.' }); })}>Delete account and data</Button>
               </div>
+            </div>
+          ) : accounts === false ? (
+            <div className="flex flex-col gap-3 text-[14px] text-ink-2">
+              <p>Accounts and cross-device sync are not enabled on this deployment yet. Your workspace is saved in this browser, and you can move it with Export and Import.</p>
+              <p className="text-[13px] text-muted">When cloud storage is enabled you will be able to sign in with a passkey, with no password and no email address.</p>
             </div>
           ) : (
             <div className="flex flex-col gap-4">

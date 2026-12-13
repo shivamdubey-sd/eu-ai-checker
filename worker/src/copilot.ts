@@ -4,15 +4,16 @@ import type { Env } from './env';
 import { HttpError, sha256Hex } from './http';
 import { callTool } from './llm';
 import { COPILOT_SYSTEM, COPILOT_TOOL } from './prompts';
-import { formatExcerpts, hybridSearch, label } from './retrieval';
-import { llmBudget, screenUserText } from './security';
+import { formatExcerpts, label } from './retrieval';
+import type { Platform } from './platform';
+import { screenUserText } from './security';
 
 interface CopilotBody {
   question?: string;
   context?: { systemName?: string; category?: string; obligations?: string[]; purpose?: string } | null;
 }
 
-export async function handleCopilot(env: Env, body: CopilotBody) {
+export async function handleCopilot(env: Env, p: Platform, body: CopilotBody) {
   const trace: TraceStep[] = [];
   const q = screenUserText(String(body.question ?? '')).clean.slice(0, 800);
   if (q.trim().length < 5) throw new HttpError(400, 'too_short', 'Ask a question about the AI Act or your assessed system.');
@@ -21,18 +22,18 @@ export async function handleCopilot(env: Env, body: CopilotBody) {
     : null;
 
   const cacheKey = `c:v2:${await sha256Hex(JSON.stringify({ q: q.toLowerCase().trim(), ctx }))}`;
-  const cached = await env.CACHE.get(cacheKey, 'json');
+  const cached = await p.cacheGet(cacheKey);
   if (cached) return { ...(cached as object), cached: true };
 
   let t = Date.now();
   const retrievalQuery = ctx ? `${q} ${ctx.purpose}` : q;
-  const { chunks, methods } = await hybridSearch(env, retrievalQuery, 8);
+  const { chunks, methods } = await p.hybridSearch(retrievalQuery, 8);
   trace.push({ id: 'retrieve', label: 'Retrieve regulation text', kind: 'retrieval', status: chunks.length ? 'ok' : 'warn', detail: chunks.length ? `${chunks.length} passages via ${methods.join(' + ')}.` : 'No matching passages found.', ms: Date.now() - t, sources: chunks.map((c) => label(c)) });
   if (!chunks.length) {
     return { answer: 'I could not find passages in the AI Act knowledge base that address this question, so I won’t guess. Try rephrasing with specific terms, or browse the Regulation Explorer.', answerable: false, citations: [], rejected: 0, sources: [], trace };
   }
 
-  await llmBudget(env);
+  await p.budget();
   const user = `${ctx ? `<workspace_context>\nSystem: ${ctx.systemName}\nPurpose: ${ctx.purpose}\nEngine category: ${ctx.category}\nApplicable obligations: ${ctx.obligations.join('; ')}\n</workspace_context>\n\n` : ''}<user_question>\n${q}\n</user_question>\n\n${formatExcerpts(chunks, 2000)}`;
   const call = await callTool<{ answer: string; answerable: boolean; citations: { chunk_id: string; quote: string }[]; follow_ups?: string[] }>(env, {
     model: env.MODEL_SMART,
@@ -69,6 +70,6 @@ export async function handleCopilot(env: Env, body: CopilotBody) {
     costUsd: call.costUsd,
     trace,
   };
-  if (answerable) await env.CACHE.put(cacheKey, JSON.stringify(out), { expirationTtl: 60 * 60 * 24 * 7 });
+  if (answerable) await p.cachePut(cacheKey, JSON.stringify(out), 60 * 60 * 24 * 7);
   return out;
 }

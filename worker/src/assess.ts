@@ -6,8 +6,9 @@ import type { Env } from './env';
 import { HttpError, sha256Hex } from './http';
 import { callTool } from './llm';
 import { ANALYZE_SYSTEM, ANALYZE_TOOL, EXTRACT_SYSTEM, EXTRACT_TOOL, QUESTIONS_SYSTEM, QUESTIONS_TOOL } from './prompts';
-import { chunksForProvisions, formatExcerpts, hybridSearch, label, type Chunk } from './retrieval';
-import { llmBudget, screenUserText } from './security';
+import { formatExcerpts, label, type Chunk } from './retrieval';
+import type { Platform } from './platform';
+import { screenUserText } from './security';
 
 export interface TraceStep {
   id: string;
@@ -29,7 +30,7 @@ function timer() {
   return () => Date.now() - t;
 }
 
-export async function handleExtract(env: Env, body: { description?: string; previous?: { facts: Facts; meta: Record<string, FactMeta> } | null }) {
+export async function handleExtract(env: Env, p: Platform, body: { description?: string; previous?: { facts: Facts; meta: Record<string, FactMeta> } | null }) {
   const trace: TraceStep[] = [];
   const description = String(body.description ?? '');
   if (description.trim().length < 15) throw new HttpError(400, 'too_short', 'Describe the system in at least a sentence: what it does, for whom, and how it is used.');
@@ -42,11 +43,11 @@ export async function handleExtract(env: Env, body: { description?: string; prev
   // 2. Extraction (cached by content hash)
   t = timer();
   const cacheKey = `x:${PROMPT_VERSION}:${env.MODEL_FAST}:${await sha256Hex(clean)}`;
-  let raw = (await env.CACHE.get(cacheKey, 'json')) as Record<string, unknown> | null;
+  let raw = (await p.cacheGet(cacheKey)) as Record<string, unknown> | null;
   if (raw) {
     trace.push({ id: 'extract', label: 'Understand the system', kind: 'cache', status: 'ok', detail: 'Reused a cached extraction for identical text (no model call).', ms: t() });
   } else {
-    await llmBudget(env);
+    await p.budget();
     const call = await callTool<Record<string, unknown>>(env, {
       model: env.MODEL_FAST,
       system: EXTRACT_SYSTEM,
@@ -55,7 +56,7 @@ export async function handleExtract(env: Env, body: { description?: string; prev
       maxTokens: 1800,
     });
     raw = call.output;
-    await env.CACHE.put(cacheKey, JSON.stringify(raw), { expirationTtl: 60 * 60 * 24 * 30 });
+    await p.cachePut(cacheKey, JSON.stringify(raw), 60 * 60 * 24 * 30);
     trace.push({ id: 'extract', label: 'Understand the system', kind: 'llm', status: 'ok', detail: 'Extracted intended purpose, role and 40 regulatory facts as structured output.', ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });
   }
 
@@ -84,7 +85,7 @@ export async function handleExtract(env: Env, body: { description?: string; prev
   if (top.length) {
     t = timer();
     try {
-      await llmBudget(env);
+      await p.budget();
       const call = await callTool<{ questions: { path: string; question: string }[] }>(env, {
         model: env.MODEL_FAST,
         system: QUESTIONS_SYSTEM,
@@ -105,7 +106,7 @@ export async function handleExtract(env: Env, body: { description?: string; prev
   return { facts: merged.facts, meta: merged.meta, summary: ex.summary, injectionDetected: ex.injectionDetected || injectionSuspected, result, questions, trace };
 }
 
-export async function handleAnalyze(env: Env, body: { description?: string; facts?: Facts; meta?: Record<string, FactMeta> }) {
+export async function handleAnalyze(env: Env, p: Platform, body: { description?: string; facts?: Facts; meta?: Record<string, FactMeta> }) {
   if (!body.facts) throw new HttpError(400, 'missing_facts', 'Facts are required.');
   const trace: TraceStep[] = [];
   const { clean } = screenUserText(String(body.description ?? body.facts.intendedPurpose ?? ''));
@@ -119,7 +120,7 @@ export async function handleAnalyze(env: Env, body: { description?: string; fact
   // Retrieval: decisive provisions + semantic neighbours of the purpose.
   t = timer();
   const decisive = [...new Set([...result.steps.filter((s) => s.outcome !== 'not_triggered').flatMap((s) => s.provisions.map((p) => p.id)), ...result.obligations.flatMap((o) => o.provisions.map((p) => p.id))])];
-  const [direct, sem] = await Promise.all([chunksForProvisions(env, decisive, 1), hybridSearch(env, `${body.facts.intendedPurpose} ${result.headline}`, 4)]);
+  const [direct, sem] = await Promise.all([p.chunksForProvisions(decisive, 1), p.hybridSearch(`${body.facts.intendedPurpose} ${result.headline}`, 4)]);
   const chunks: Chunk[] = [];
   for (const c of [...direct, ...sem.chunks]) if (!chunks.some((x) => x.chunk_id === c.chunk_id) && chunks.length < 14) chunks.push(c);
   trace.push({ id: 'retrieve', label: 'Retrieve regulation text', kind: 'retrieval', status: chunks.length ? 'ok' : 'warn', detail: chunks.length ? `${chunks.length} passages: ${direct.length} by provision lookup, rest by ${sem.methods.join(' + ')}.` : 'Knowledge base not available; analysis will cite obligations only.', ms: t(), sources: chunks.map((c) => label(c)) });
@@ -137,7 +138,7 @@ export async function handleAnalyze(env: Env, body: { description?: string; fact
   let report;
   let totalCost = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    await llmBudget(env);
+    await p.budget();
     const call = await callTool<AssessmentDraft>(env, {
       model: env.MODEL_SMART,
       system: ANALYZE_SYSTEM,

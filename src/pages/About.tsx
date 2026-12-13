@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom';
 import { Logo } from '@/components/Logo';
 import { ArchitectureDiagram } from '@/components/ArchitectureDiagram';
 import evalResults from '@/data/eval-results.json';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+
+function RuntimeNote() {
+  const [h, setH] = useState<{ platform?: string; semanticSearch: boolean } | null>(null);
+  useEffect(() => {
+    api.health().then(setH).catch(() => setH(null));
+  }, []);
+  if (!h) return null;
+  return <p className="text-[14px] px-3 py-2 rounded bg-brand-tint text-brand-ink">Production API right now: {h.platform === 'vercel' ? 'Vercel Functions (keyword retrieval, browser-only workspaces)' : 'Cloudflare Workers (hybrid retrieval, accounts and sync)'}.</p>;
+}
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -65,7 +76,8 @@ export default function About() {
 
           <Section id="architecture" title="Architecture">
             <ArchitectureDiagram />
-            <p>The React front end is served by Vercel on the original URL. A Cloudflare Worker provides the API: assessment orchestration, the copilot, regulation search, passkey authentication and workspace sync. D1 holds accounts, saved systems, the audit trail and the regulation text with a full-text index; Vectorize holds embeddings from Workers AI; KV caches model outputs. Claude models from Anthropic do extraction and drafting. A single rule engine in TypeScript is shared by the browser and the Worker, so the server always re-checks what the client shows.</p>
+            <RuntimeNote />
+            <p>The React front end is served by Vercel on the original URL. The API handlers are written once and run on two runtimes. On Cloudflare Workers they get D1 (accounts, saved systems, audit trail, regulation text with a full-text index), Vectorize with Workers AI embeddings for semantic search, KV caching and passkey accounts. On Vercel Functions the same handlers run with an in-memory BM25 index over the same EUR-Lex chunks, so the product keeps working without the Cloudflare backend; accounts and sync are switched off there. Claude models from Anthropic do extraction and drafting. A single rule engine in TypeScript is shared by the browser and the Worker, so the server always re-checks what the client shows.</p>
           </Section>
 
           <Section id="agent" title="Agentic workflow">
