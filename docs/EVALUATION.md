@@ -29,7 +29,11 @@ The Worker runs locally (`wrangler dev`, local D1/KV) against an Anthropic mock,
 
 Checks include origin enforcement, human verification, input validation, extraction caching, injection flagging, evidence verification, controlled retry, contradiction handling, refusal on insufficient information, citation verification (1 of 3 survives in the fixture), provision lookup and search, auth scoping and error format.
 
-## 3. Live checks
+## 3. Retrieval quality (`eval/retrieval-set.json`, `tests/retrieval.test.ts`)
+
+30 everyday questions, each labelled with the provisions that answer it, run against the real ingested corpus (961 chunks). A query counts as a hit when an expected provision appears in the top five results. Results: **recall@5 93%, MRR 0.81** for keyword retrieval (BM25 with query expansion and per-provision diversification). Baseline before those two changes: recall@5 90%, MRR 0.77. CI fails if recall@5 drops below 80%.
+
+## 4. Live checks
 
 Performed against the production endpoint during the P0 fix on 13 Dec 2026 (see the README commit history). All eight descriptions produced the expected outcome after the structured-output and injection fixes.
 
@@ -37,4 +41,4 @@ Performed against the production endpoint during the P0 fix on 13 Dec 2026 (see 
 
 - Expected outcomes were derived by the author from the consolidated text and have not yet been reviewed by legal practitioners.
 - LLM extraction quality is measured on a small live set; a larger labelled set with automated scoring against the deployed API is on the roadmap (`eval/` is structured for it).
-- Retrieval quality is tested functionally (lookup, search, citation verification), not yet with recall@k on a labelled query set.
+- The retrieval set (30 queries) was labelled by the author; semantic retrieval on Cloudflare is not yet included in the measured number (keyword BM25 only).

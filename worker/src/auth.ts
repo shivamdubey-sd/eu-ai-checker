@@ -62,7 +62,7 @@ export async function registerOptions(env: Env, body: { displayName?: string }) 
   if (displayName.length < 2) throw new HttpError(400, 'name_required', 'Enter a workspace name of at least 2 characters.');
   const userId = randomId(16);
   const options = await generateRegistrationOptions({
-    rpName: 'Proviso',
+    rpName: 'Proviso – AI Compliance Checker',
     rpID: env.RP_ID,
     userID: new TextEncoder().encode(userId),
     userName: displayName,

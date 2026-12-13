@@ -92,8 +92,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-surface px-3 py-2 rounded z-50">Skip to content</a>
       <div className="hidden lg:block border-r border-line bg-surface">
       <aside className="flex flex-col gap-6 px-3 py-5 sticky top-0 h-screen overflow-y-auto">
-        <Link to="/" className="px-2" aria-label="Proviso home">
-          <Logo />
+        <Link to="/" className="px-2" aria-label="Proviso – AI Compliance Checker, home">
+          <Logo descriptor />
         </Link>
         <SideNav />
         <div className="mt-auto px-1">

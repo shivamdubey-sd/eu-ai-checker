@@ -1,6 +1,7 @@
 import type { Platform } from './platform';
 import { label, provisionToChunkPrefix, type Chunk } from './retrieval';
 import { HttpError } from './http';
+import { expandQuery } from './query';
 
 // In-memory platform used when the API runs as a Vercel Function (no Cloudflare bindings).
 // Retrieval is BM25 over the same EUR-Lex chunks; cache and rate limits are per instance.
@@ -30,7 +31,7 @@ export class Bm25 {
     this.avg = this.docs.reduce((a, d) => a + d.len, 0) / Math.max(1, this.docs.length);
   }
   search(q: string, k: number): Chunk[] {
-    const terms = [...new Set(tokenize(q))];
+    const terms = [...new Set(tokenize(expandQuery(q)))];
     const N = this.docs.length;
     const scored = this.docs.map((d) => {
       let s = 0;
@@ -43,7 +44,17 @@ export class Bm25 {
       // Recitals interpret, articles bind: prefer operative text on ties.
       return { c: d.c, s: d.c.binding === 'recital' ? s * 0.85 : s };
     });
-    return scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, k).map((x) => x.c);
+    // Diversify: at most two passages per provision so one long article cannot fill the list.
+    const per = new Map<string, number>();
+    const out: Chunk[] = [];
+    for (const x of scored.filter((y) => y.s > 0).sort((a, b) => b.s - a.s)) {
+      const n = per.get(x.c.provision_id) ?? 0;
+      if (n >= 2) continue;
+      per.set(x.c.provision_id, n + 1);
+      out.push(x.c);
+      if (out.length >= k) break;
+    }
+    return out;
   }
 }
 

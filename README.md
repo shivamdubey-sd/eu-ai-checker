@@ -1,4 +1,6 @@
-# Proviso: EU AI Act risk and compliance intelligence
+# Proviso – AI Compliance Checker
+
+**AI-Powered Regulatory Intelligence** for the EU AI Act.
 
 **Live:** https://eu-ai-checker.vercel.app
 

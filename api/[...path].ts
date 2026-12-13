@@ -37,6 +37,20 @@ function knowledgeBase() {
   return kb;
 }
 
+/** Zero-touch switchover: the deploy workflow commits deploy/status.json. When it reports a healthy
+ *  Worker with AI and a loaded knowledge base, this function proxies to it. API_UPSTREAM overrides. */
+function upstream(): string | null {
+  if (process.env.API_UPSTREAM) return process.env.API_UPSTREAM;
+  if (process.env.API_UPSTREAM === '' || process.env.DISABLE_UPSTREAM) return null;
+  try {
+    const st = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'deploy', 'status.json'), 'utf8'));
+    const healthy = st.workerUrl && st.health?.ok && st.health?.ai && (st.knowledgeBase?.counts?.article ?? 0) > 100;
+    return healthy ? st.workerUrl : null;
+  } catch {
+    return null;
+  }
+}
+
 const limits = new Map<string, number>();
 function limit(ip: string, bucket: string, max: number) {
   const key = `${bucket}:${ip}:${new Date().toISOString().slice(0, 10)}`;
@@ -99,7 +113,8 @@ function send(res: ServerResponse, status: number, data: unknown) {
 
 export default async function handler(req: IncomingMessage & { body?: unknown }, res: ServerResponse) {
   try {
-    if (process.env.API_UPSTREAM) return await proxy(req, res, process.env.API_UPSTREAM);
+    const up = upstream();
+    if (up) return await proxy(req, res, up);
     const url = new URL(req.url ?? '/', 'https://local');
     const p = url.pathname;
     const method = req.method ?? 'GET';

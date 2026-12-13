@@ -20,7 +20,11 @@ Vercel environment variables:
 7. Smoke-tests `/api/health` and `/api/regulation/status`.
 8. Commits `deploy/status.json` (no secret values) with the Worker URL and health.
 
-Required GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers, D1, Vectorize edit; Workers AI read), `CLOUDFLARE_ACCOUNT_ID`, `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET_KEY`.
+Required GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, Vectorize edit; Workers AI read) and `ANTHROPIC_API_KEY`. `CLOUDFLARE_ACCOUNT_ID` is optional when the token can access exactly one account. `TURNSTILE_SECRET_KEY` is optional.
+
+## Switchover
+
+The Vercel API function reads `deploy/status.json`. When it reports a healthy Worker with AI configured and the knowledge base loaded, `/api/*` is proxied to the Worker (accounts, sync, semantic search). Until then the same handlers run on Vercel. Set `API_UPSTREAM` in Vercel to force a target, or `DISABLE_UPSTREAM=1` to stay on Vercel.
 
 ## Rollback
 

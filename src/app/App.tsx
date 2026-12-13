@@ -21,14 +21,14 @@ const Settings = lazy(() => import('@/pages/Settings'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 const TITLES: [RegExp, string][] = [
-  [/^\/$/, 'Proviso: EU AI Act risk and compliance intelligence'],
-  [/^\/about/, 'Behind the product | Proviso'],
-  [/^\/app\/assess/, 'New assessment | Proviso'],
-  [/^\/app\/systems/, 'AI systems | Proviso'],
-  [/^\/app\/simulator/, 'What-if simulator | Proviso'],
-  [/^\/app\/copilot/, 'Copilot | Proviso'],
-  [/^\/app\/regulation/, 'Regulation explorer | Proviso'],
-  [/^\/app/, 'Overview | Proviso'],
+  [/^\/$/, 'Proviso – AI Compliance Checker | AI-Powered Regulatory Intelligence'],
+  [/^\/about/, 'Behind the product | Proviso – AI Compliance Checker'],
+  [/^\/app\/assess/, 'New assessment | Proviso – AI Compliance Checker'],
+  [/^\/app\/systems/, 'AI systems | Proviso – AI Compliance Checker'],
+  [/^\/app\/simulator/, 'What-if simulator | Proviso – AI Compliance Checker'],
+  [/^\/app\/copilot/, 'Copilot | Proviso – AI Compliance Checker'],
+  [/^\/app\/regulation/, 'Regulation explorer | Proviso – AI Compliance Checker'],
+  [/^\/app/, 'Overview | Proviso – AI Compliance Checker'],
 ];
 
 function Loading() {

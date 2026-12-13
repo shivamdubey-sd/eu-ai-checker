@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { expandQuery } from './query';
 
 export interface Chunk {
   chunk_id: string;
@@ -52,7 +53,7 @@ export async function chunksForProvisions(env: Env, ids: string[], perId = 2): P
 }
 
 export async function ftsSearch(env: Env, query: string, k: number): Promise<Chunk[]> {
-  const terms = query
+  const terms = expandQuery(query)
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
@@ -98,7 +99,16 @@ export async function hybridSearch(env: Env, query: string, k = 8): Promise<{ ch
     });
   add(sem.chunks);
   add(kw);
-  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([id]) => byId.get(id)!);
+  const per = new Map<string, number>();
+  const ranked: Chunk[] = [];
+  for (const [id] of [...score.entries()].sort((a, b) => b[1] - a[1])) {
+    const c = byId.get(id)!;
+    const n = per.get(c.provision_id) ?? 0;
+    if (n >= 2) continue;
+    per.set(c.provision_id, n + 1);
+    ranked.push(c);
+    if (ranked.length >= k) break;
+  }
   const methods = [sem.used ? 'semantic (Vectorize)' : null, 'keyword (D1 FTS5)'].filter(Boolean) as string[];
   return { chunks: ranked, methods };
 }

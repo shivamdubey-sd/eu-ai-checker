@@ -51,7 +51,7 @@ export default function Landing() {
   return (
     <div className="bg-paper">
       <header className="max-w-[1200px] mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
-        <Link to="/" aria-label="Proviso home"><Logo /></Link>
+        <Link to="/" aria-label="Proviso – AI Compliance Checker, home"><Logo descriptor /></Link>
         <nav className="flex items-center gap-1 md:gap-3 text-[14.5px]">
           <Link to="/about" className="px-3 py-2 text-ink-2 hover:text-ink hidden sm:inline">Behind the product</Link>
           <Link to="/app" className="px-3 py-2 text-ink-2 hover:text-ink hidden sm:inline">Open the app</Link>
@@ -61,6 +61,7 @@ export default function Landing() {
 
       <section className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-16 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
         <div>
+          <p className="text-[15px] font-semibold text-brand mb-4">AI-Powered Regulatory Intelligence</p>
           <h1 className="font-display text-[40px] md:text-[54px] leading-[1.04] font-bold tracking-[-0.03em] max-w-[14ch]">Understand your AI risks. Navigate EU AI Act compliance.</h1>
           <p className="text-[18px] text-ink-2 mt-5 max-w-[52ch] leading-relaxed">Describe an AI system in plain language. Proviso finds the rules that apply, explains why with citations to the regulation, and turns the gaps into a plan your team can track.</p>
           <div className="flex flex-wrap gap-3 mt-8">
@@ -150,8 +151,9 @@ export default function Landing() {
       <footer className="border-t border-line bg-surface">
         <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-8 flex flex-col md:flex-row justify-between gap-6 text-[13.5px] text-ink-2">
           <div className="max-w-[60ch]">
-            <Logo size={22} />
-            <p className="mt-3">Proviso provides preliminary, AI-assisted assessments for information purposes. It is not legal advice and does not replace a conformity assessment or advice from qualified counsel.</p>
+            <Logo size={22} descriptor />
+            <p className="mt-3 font-semibold text-ink">AI-Powered Regulatory Intelligence</p>
+            <p className="mt-2">Proviso provides preliminary, AI-assisted assessments for information purposes. It is not legal advice and does not replace a conformity assessment or advice from qualified counsel.</p>
           </div>
           <div className="flex flex-col gap-2">
             <span>Designed and built by Shivam Dubey</span>

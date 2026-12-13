@@ -12,11 +12,17 @@ export function LogoMark({ size = 28, inverse = false }: { size?: number; invers
   );
 }
 
-export function Logo({ inverse = false, size = 28 }: { inverse?: boolean; size?: number }) {
+export const BRAND = { name: 'Proviso', product: 'AI Compliance Checker', full: 'Proviso – AI Compliance Checker', tagline: 'AI-Powered Regulatory Intelligence' } as const;
+
+/** Lockup: mark + wordmark, optionally with the product descriptor beneath. */
+export function Logo({ inverse = false, size = 28, descriptor = false }: { inverse?: boolean; size?: number; descriptor?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark size={size} />
-      <span className={`font-display font-bold text-[19px] tracking-[-0.02em] ${inverse ? 'text-white' : 'text-ink'}`}>Proviso</span>
+      <span className="flex flex-col leading-none">
+        <span className={`font-display font-bold text-[19px] tracking-[-0.02em] ${inverse ? 'text-white' : 'text-ink'}`}>{BRAND.name}</span>
+        {descriptor && <span className={`text-[11.5px] font-semibold mt-1 tracking-[0.01em] ${inverse ? 'text-white/70' : 'text-ink-2'}`}>{BRAND.product}</span>}
+      </span>
     </span>
   );
 }

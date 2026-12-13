@@ -33,6 +33,8 @@ if (runs.length) {
   out.integration = { total: sum('total'), passed: sum('passed'), adversarialTotal: sum('total', (m) => m.endsWith('bad')), adversarialPassed: sum('passed', (m) => m.endsWith('bad')), runtimes: runs.some(([m]) => m.startsWith('vercel')) ? 2 : 1 };
 }
 out.integration ??= { total: 0, passed: 0, adversarialTotal: 0, adversarialPassed: 0 };
+const retr = read('build/retrieval.json');
+if (retr) out.retrieval = retr;
 out.generatedAt = new Date().toISOString();
 fs.writeFileSync('src/data/eval-results.json', JSON.stringify(out, null, 2) + '\n');
 console.log(`Rules ${out.rules.passed}/${out.rules.total}, unit ${out.unitTests.passed}/${out.unitTests.total}, integration ${out.integration.passed}/${out.integration.total}`);
