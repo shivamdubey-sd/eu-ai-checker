@@ -95,13 +95,14 @@ class UpstreamError extends Error {
 async function callClaude(description, requestId) {
   const body = {
     model: MODEL,
-    max_tokens: 1500,
+    max_tokens: 4096,
     system: SYSTEM,
     output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
     messages: [{ role: 'user', content: `<product_description>\n${description}\n</product_description>` }],
   };
   let last;
   let fallbackReason = null;
+  let lastStop = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const ctrl = new AbortController();
     const t0 = Date.now();
@@ -140,7 +141,14 @@ async function callClaude(description, requestId) {
       try {
         parsed = JSON.parse(text);
       } catch {
-        log({ requestId, event: 'bad_json', stop: data.stop_reason, chars: text.length });
+        log({ requestId, event: 'bad_json', stop: data.stop_reason, chars: text.length, types: (data.content || []).map((c) => c.type).join(',') });
+        lastStop = data.stop_reason;
+        if (body.model !== FALLBACK_MODEL) {
+          body.model = FALLBACK_MODEL;
+          fallbackReason = `incomplete structured output (stop_reason: ${data.stop_reason})`;
+          attempt--;
+          continue;
+        }
         throw new UpstreamError(502, 'ai_bad_output', 'The AI response was incomplete. Please try again.');
       }
       return { ...parsed, __model: body.model, __fallbackReason: fallbackReason };
