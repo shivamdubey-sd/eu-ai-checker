@@ -99,4 +99,8 @@ await test('unknown routes 404 with JSON error', async () => {
 for (const r of results) console.log(r.join('  '));
 const failed = results.filter((r) => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} passed (mock mode: ${MODE})`);
-process.exit(failed ? 1 : 0);
+import('node:fs').then((fs) => {
+  fs.mkdirSync('build', { recursive: true });
+  fs.writeFileSync(`build/integration-${MODE}.json`, JSON.stringify({ total: results.length, passed: results.length - failed }));
+  process.exit(failed ? 1 : 0);
+});

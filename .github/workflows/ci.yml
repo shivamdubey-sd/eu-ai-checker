@@ -1,0 +1,24 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: cd worker && npm ci
+      - name: Typecheck (app, shared engine, worker)
+        run: npm run typecheck
+      - name: Unit tests and rule-engine evaluation
+        run: npx vitest run
+      - name: Build
+        run: npm run build
+      - name: API integration checks (offline, normal and adversarial model mock)
+        run: bash tests/integration/run-all.sh

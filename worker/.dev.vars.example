@@ -1,0 +1,2 @@
+ANTHROPIC_API_KEY=your-key-here
+SESSION_SECRET=any-long-random-string

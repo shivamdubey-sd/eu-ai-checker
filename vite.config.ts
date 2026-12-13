@@ -7,11 +7,4 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@shared': path.resolve(__dirname, 'shared'), '@': path.resolve(__dirname, 'src') } },
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: { charts: ['recharts'], pdf: ['jspdf', 'jspdf-autotable'] },
-      },
-    },
-  },
 });

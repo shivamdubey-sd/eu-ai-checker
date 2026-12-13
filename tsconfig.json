@@ -10,7 +10,7 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": false,
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "paths": { "@shared/*": ["./shared/*"], "@/*": ["./src/*"] }
   },
   "include": ["src", "shared", "tests"]

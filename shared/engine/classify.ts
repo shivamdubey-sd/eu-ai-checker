@@ -38,6 +38,19 @@ const PROHIBITED_RULES: {
   { key: 'realTimeRemoteBiometricIdLawEnforcement', provision: 'art_5.1.h', from: DATES.prohibitions, question: 'Is it used for real-time remote biometric identification in publicly accessible spaces for law enforcement?' },
 ];
 
+const PROHIBITED_LABEL: Record<keyof Facts['prohibited'], string> = {
+  manipulation: 'harmful manipulation',
+  exploitVulnerabilities: 'exploiting vulnerabilities',
+  nonConsensualIntimateImagery: 'non-consensual intimate imagery',
+  childSexualAbuseMaterial: 'child sexual abuse material',
+  socialScoring: 'social scoring',
+  crimePredictionProfiling: 'crime prediction from profiling alone',
+  facialImageScraping: 'untargeted facial image scraping',
+  emotionRecognitionWorkEducation: 'emotion recognition at work or school',
+  biometricCategorisationSensitive: 'inferring sensitive traits from biometrics',
+  realTimeRemoteBiometricIdLawEnforcement: 'real-time remote biometric ID for law enforcement',
+};
+
 const DEROGATION_KEYS: { key: keyof Facts['derogation']; provision: string; label: string }[] = [
   { key: 'narrowProceduralTask', provision: 'art_6.3.a', label: 'performs a narrow procedural task' },
   { key: 'improvesCompletedHumanActivity', provision: 'art_6.3.b', label: 'improves the result of a previously completed human activity' },
@@ -125,7 +138,7 @@ export function classify(facts: Facts, today: string = new Date().toISOString().
     assumptions.push('Treated as an AI system under Article 3(1) because it was not stated otherwise.');
     ask({ path: 'isAISystem', question: 'Does the system infer outputs such as predictions, content, recommendations or decisions from the inputs it receives, with some level of autonomy?', why: 'Only AI systems as defined in Article 3(1) are in scope.', priority: 'nice_to_have', provisions: [ref('art_3.1')], options: YN });
   }
-  steps.push(step('scope_ai_system', 'Is it an AI system within Article 3(1)?', facts.isAISystem === 'yes' ? 'triggered' : 'uncertain', [['isAISystem', facts.isAISystem]], [ref('art_3.1')], facts.isAISystem === 'yes' ? 'Meets the definition.' : 'Assumed to meet the definition.'));
+  steps.push(step('scope_ai_system', 'Is it an AI system within Article 3(1)?', facts.isAISystem === 'yes' ? 'info' : 'uncertain', [['isAISystem', facts.isAISystem]], [ref('art_3.1')], facts.isAISystem === 'yes' ? 'Meets the definition.' : 'Assumed to meet the definition.'));
 
   // 2. Exclusions (Art. 2).
   const excl: [keyof Facts['exclusions'], string, string][] = [
@@ -181,8 +194,22 @@ export function classify(facts: Facts, today: string = new Date().toISOString().
       prohibitedFindings.push(s);
     } else if (v === 'unknown') {
       prohibitedUnknown++;
-      ask({ path, question: r.question, why: 'Prohibited practices must be ruled out before anything else.', priority: 'important', provisions: [ref(r.provision)], options: YN });
     }
+  }
+  if (!prohibitedHit && prohibitedUnknown) {
+    // One grouped screening question instead of up to ten separate ones.
+    const open = PROHIBITED_RULES.filter((r) => facts.prohibited[r.key] === 'unknown');
+    ask({
+      path: 'prohibited.*',
+      question: 'Do any of these prohibited practices apply to the system?',
+      why: `Prohibited practices must be ruled out first. Still open: ${open.map((r) => PROHIBITED_LABEL[r.key]).join('; ')}.`,
+      priority: 'important',
+      provisions: open.slice(0, 4).map((r) => ref(r.provision)),
+      options: [
+        { value: 'none', label: 'None of these apply' },
+        { value: 'review', label: 'Review each one' },
+      ],
+    });
   }
   if (!prohibitedHit) {
     steps.push(step('prohibited', 'Does any Article 5 prohibited practice apply?', prohibitedUnknown ? 'uncertain' : 'not_triggered', [['prohibited.*', prohibitedUnknown ? `${prohibitedUnknown} unanswered` : 'all no']], [ref('art_5')], prohibitedUnknown ? `${prohibitedUnknown} screening questions are still open.` : 'No prohibited practice indicated.'));

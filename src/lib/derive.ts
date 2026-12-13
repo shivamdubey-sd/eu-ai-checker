@@ -2,6 +2,7 @@ import { classify } from '@shared/engine/classify';
 import { computeReadiness } from '@shared/engine/readiness';
 import type { FactMeta, Facts } from '@shared/engine/types';
 import type { Action, AISystem, Risk } from './model';
+import type { AnalyzeResponse } from './api';
 import { uid } from './format';
 
 /** Deterministic baseline plan: one action per applicable obligation, due 90 days before it applies. */
@@ -16,7 +17,7 @@ export function baselineActions(result: AISystem['result'], existing: Action[] =
       const dueIso = due.toISOString().slice(0, 10);
       return {
         id: uid('a_'),
-        title: `Put in place: ${o.title.toLowerCase()}`,
+        title: o.title,
         obligationId: o.id,
         rationale: o.summary,
         priority: o.criticality === 3 ? 'P1' : o.criticality === 2 ? 'P2' : 'P3',
@@ -78,4 +79,24 @@ export function reclassify(s: AISystem, facts: Facts, meta: Record<string, FactM
 
 export function readinessOf(s: AISystem) {
   return computeReadiness(s.result.obligations, s.progress);
+}
+
+/** Merge a validated AI analysis into a system: AI actions replace baseline actions for the same obligation. */
+export function applyAnalysis(s: AISystem, r: AnalyzeResponse): AISystem {
+  const aiActions: Action[] = r.analysis.remediation.map((x) => {
+    const ob = r.result.obligations.find((o) => o.id === x.obligation_id);
+    const due = ob ? addDays(ob.appliesFrom, x.priority === 'P1' ? -180 : x.priority === 'P2' ? -120 : -60) : addDays(new Date().toISOString().slice(0, 10), 90);
+    const today = new Date().toISOString().slice(0, 10);
+    return { id: uid('a_'), title: x.action, obligationId: x.obligation_id, rationale: x.rationale, priority: x.priority, effort: x.effort, owner: x.suggested_owner, due: due < today ? addDays(today, 30) : due, status: 'todo', origin: 'ai' };
+  });
+  const covered = new Set(aiActions.map((a) => a.obligationId));
+  const kept = s.actions.filter((a) => a.origin !== 'baseline' || !covered.has(a.obligationId) || a.status !== 'todo');
+  const aiRisks: Risk[] = r.analysis.risks.map((x) => ({ id: uid('r_'), title: x.title, description: x.description, likelihood: x.likelihood as 1 | 2 | 3, impact: x.impact as 1 | 2 | 3, owner: '', status: 'open', obligationId: x.obligation_id, origin: 'ai' }));
+  return {
+    ...s,
+    result: r.result,
+    analysis: { draft: r.analysis, sources: r.sources, issues: r.validation.issues, generatedAt: new Date().toISOString(), costUsd: r.costUsd, trace: r.trace },
+    actions: [...aiActions, ...kept],
+    risks: [...s.risks.filter((x) => x.origin !== 'ai'), ...aiRisks],
+  };
 }

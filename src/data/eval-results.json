@@ -1,0 +1,133 @@
+{
+  "generatedAt": "2026-12-13T08:10:34.369Z",
+  "rules": {
+    "total": 30,
+    "passed": 30,
+    "byTag": {
+      "high-risk": {
+        "total": 9,
+        "passed": 9
+      },
+      "employment": {
+        "total": 3,
+        "passed": 3
+      },
+      "profiling": {
+        "total": 1,
+        "passed": 1
+      },
+      "deployer": {
+        "total": 1,
+        "passed": 1
+      },
+      "fria": {
+        "total": 1,
+        "passed": 1
+      },
+      "minimal": {
+        "total": 3,
+        "passed": 3
+      },
+      "exclusion": {
+        "total": 1,
+        "passed": 1
+      },
+      "transparency": {
+        "total": 3,
+        "passed": 3
+      },
+      "chatbot": {
+        "total": 1,
+        "passed": 1
+      },
+      "prohibited": {
+        "total": 5,
+        "passed": 5
+      },
+      "emotion": {
+        "total": 1,
+        "passed": 1
+      },
+      "omnibus": {
+        "total": 1,
+        "passed": 1
+      },
+      "education": {
+        "total": 1,
+        "passed": 1
+      },
+      "derogation": {
+        "total": 1,
+        "passed": 1
+      },
+      "annex-i": {
+        "total": 2,
+        "passed": 2
+      },
+      "gpai": {
+        "total": 2,
+        "passed": 2
+      },
+      "systemic": {
+        "total": 1,
+        "passed": 1
+      },
+      "deepfake": {
+        "total": 1,
+        "passed": 1
+      },
+      "insurance": {
+        "total": 1,
+        "passed": 1
+      },
+      "public": {
+        "total": 1,
+        "passed": 1
+      },
+      "out-of-scope": {
+        "total": 2,
+        "passed": 2
+      },
+      "ambiguous": {
+        "total": 3,
+        "passed": 3
+      },
+      "provisional": {
+        "total": 1,
+        "passed": 1
+      },
+      "biometrics": {
+        "total": 2,
+        "passed": 2
+      },
+      "democracy": {
+        "total": 1,
+        "passed": 1
+      },
+      "security": {
+        "total": 1,
+        "passed": 1
+      },
+      "injection": {
+        "total": 1,
+        "passed": 1
+      }
+    }
+  },
+  "unitTests": {
+    "total": 41,
+    "passed": 41
+  },
+  "integration": {
+    "total": 26,
+    "passed": 26,
+    "adversarialTotal": 13,
+    "adversarialPassed": 13
+  },
+  "live": {
+    "date": "13 Dec 2026",
+    "cases": 8,
+    "correct": 8,
+    "notes": "Inputs: CV ranking, consumer credit, a CT-scan medical device, a retail chatbot (clean and with an injection attempt), social scoring, streaming recommendations and the one-line input \u201cgrant management platform\u201d, which correctly returned follow-up questions instead of a classification. Run against the production endpoint during the P0 fix."
+  }
+}

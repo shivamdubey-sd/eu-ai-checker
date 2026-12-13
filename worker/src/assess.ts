@@ -144,7 +144,6 @@ export async function handleAnalyze(env: Env, body: { description?: string; fact
       user: attempt === 0 ? user : `${user}\n\nYour previous draft failed validation:\n- ${report!.issues.slice(0, 8).join('\n- ')}\nFix these issues. Use only obligation_id and chunk_id values provided above.`,
       tool: ANALYZE_TOOL,
       maxTokens: 3500,
-      temperature: 0.2,
     });
     totalCost += call.costUsd;
     trace.push({ id: `analyze_${attempt}`, label: attempt === 0 ? 'Draft analysis and remediation plan' : 'Regenerate after validation feedback', kind: 'llm', status: 'ok', detail: attempt === 0 ? 'Explanation, gaps, risks and remediation plan as structured output.' : 'Second and final attempt.', ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });

@@ -68,13 +68,15 @@ http.createServer((req, res) => {
     calls++;
     if (req.headers['x-api-key'] !== 'test-key') { res.writeHead(401); return res.end('{}'); }
     const b = JSON.parse(body);
-    const tool = b.tools[0].name;
+    const schemaKeys = Object.keys(b.output_config.format.schema.properties);
+    if (b.output_config.format.schema.additionalProperties !== false) { res.writeHead(400); return res.end('{}'); }
+    const tool = schemaKeys.includes('injection_detected') ? 'record_facts' : schemaKeys.includes('executive_summary') ? 'write_assessment' : schemaKeys.includes('answerable') ? 'answer' : 'tailored_questions';
     const user = b.messages[0].content;
     const key = tool;
     const attempt = attempts.get(key) ?? 0;
     attempts.set(key, attempt + 1);
     const input = tool === 'record_facts' ? extract(user) : tool === 'write_assessment' ? analyze(user, user.includes('previous draft failed validation') ? 1 : 0) : tool === 'answer' ? answer(user) : { questions: [{ path: 'role', question: 'Did your team build TalentRank or buy it?' }] };
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ content: [{ type: 'tool_use', name: tool, input }], usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 800 } }));
+    res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(input) }], usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 800 } }));
   });
 }).listen(8788, () => console.log('mock anthropic on 8788 mode', MODE));

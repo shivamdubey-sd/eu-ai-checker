@@ -1,0 +1,11 @@
+// Industry starting points for assessments. Plain descriptions, the way a product team would write them.
+export const TEMPLATES: { id: string; industry: string; text: string }[] = [
+  { id: 'recruitment', industry: 'Recruitment', text: 'We built a SaaS tool for EU employers that parses incoming CVs, scores each applicant against the job requirements and produces a ranked shortlist. Recruiters see the ranking and decide who to interview; applicants below a configurable score are not shown by default.' },
+  { id: 'banking', industry: 'Banking', text: 'Our retail bank in Spain uses a credit decisioning model from a vendor to evaluate the creditworthiness of individuals applying for personal loans. The model outputs a score and a recommended decision; a credit officer approves or declines.' },
+  { id: 'healthcare', industry: 'Healthcare', text: 'We develop software that analyses chest CT scans and highlights suspected lung nodules for radiologists. It is CE-marked as a medical device under the MDR and was certified by a notified body. Hospitals in Germany and France use it.' },
+  { id: 'education', industry: 'Education', text: 'A university uses an online proctoring service that monitors students through their webcam during remote exams and flags suspicious behaviour for human invigilators to review.' },
+  { id: 'insurance', industry: 'Insurance', text: 'We are a life insurer. Our in-house model uses health questionnaires and lifestyle data to assess risk and set premiums for individual applicants across the EU.' },
+  { id: 'ecommerce', industry: 'E-commerce', text: 'We built a shopping assistant chatbot on top of a third-party large language model. Customers on our EU web shop chat with it to find products, compare items and track orders. It writes product descriptions too.' },
+  { id: 'service', industry: 'Customer service', text: 'Our contact centre uses an AI tool that transcribes calls, summarises them for agents and suggests next-best replies. Agents decide what to say. It does not evaluate agent performance.' },
+  { id: 'public', industry: 'Public sector', text: 'A regional authority plans to use an AI system to assess eligibility for housing benefits and flag applications for approval or rejection by caseworkers.' },
+];

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
 import { classify } from '../shared/engine/classify';
 import { SCENARIOS } from '../shared/engine/scenarios';
 import { computeReadiness } from '../shared/engine/readiness';
@@ -63,4 +64,9 @@ describe('readiness score', () => {
     const r = computeReadiness(obs, { hr_qms: { status: 'not_applicable', evidence: {}, justification: 'x' }, hr_risk_management: { status: 'verified', evidence: { risk_register: { provided: true }, test_plan: { provided: true } } } });
     expect(r.score).toBe(100);
   });
+});
+
+afterAll(() => {
+  fs.mkdirSync('build', { recursive: true });
+  fs.writeFileSync('build/scenario-tags.json', JSON.stringify(SCENARIOS.map((s) => ({ id: s.id, tags: s.tags }))));
 });

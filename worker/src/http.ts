@@ -42,7 +42,9 @@ export function checkOrigin(req: Request, env: Env) {
   const origin = req.headers.get('origin');
   if (!origin) return; // non-browser clients; still subject to rate limits and auth
   const allowed = [env.APP_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173'];
-  if (!allowed.includes(origin)) throw new HttpError(403, 'bad_origin', 'Requests from this origin are not allowed.');
+  // Vercel preview deployments of this project (eu-ai-checker-<hash>-<team>.vercel.app)
+  const preview = /^https:\/\/eu-ai-checker-[a-z0-9-]+\.vercel\.app$/.test(origin);
+  if (!allowed.includes(origin) && !preview) throw new HttpError(403, 'bad_origin', 'Requests from this origin are not allowed.');
 }
 
 export function getCookie(req: Request, name: string): string | undefined {
