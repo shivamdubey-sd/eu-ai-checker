@@ -22,3 +22,5 @@ jobs:
         run: npm run build
       - name: API integration checks (offline, normal and adversarial model mock)
         run: bash tests/integration/run-all.sh
+      - name: v1 endpoint handler tests
+        run: node tests/assess-handler.test.mjs
