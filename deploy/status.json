@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-13T08:19:53.022Z",
-  "commit": "736a2bdf0e58502d6c6cce78f966ba9cd0e6615e",
+  "updatedAt": "2026-12-13T13:48:35.954Z",
+  "commit": "30a023abf54be126221653b8a6eb3822ab118771",
   "secretsPresent": {
-    "CLOUDFLARE_API_TOKEN": false,
-    "CLOUDFLARE_ACCOUNT_ID": false,
+    "CLOUDFLARE_API_TOKEN": true,
+    "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
     "ANTHROPIC_API_KEY": false,
     "TURNSTILE_SECRET_KEY": false,
     "N8N_WEBHOOK_URL": false
