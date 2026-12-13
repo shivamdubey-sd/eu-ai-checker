@@ -1,7 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { Bm25 } from '../worker/src/memory';
-import type { Chunk } from '../worker/src/retrieval';
+import { Bm25, type Chunk } from '../shared/retrieval/core';
 
 // Retrieval evaluation on the real EUR-Lex corpus (kb/corpus.json, built by CI).
 // A query hits when any expected provision appears in the top 5 results.

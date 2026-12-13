@@ -1,33 +1,8 @@
 import type { Env } from './env';
-import { expandQuery } from './query';
-
-export interface Chunk {
-  chunk_id: string;
-  provision_id: string;
-  kind: 'article' | 'annex' | 'recital';
-  number: string;
-  title: string;
-  paragraph: string | null;
-  text: string;
-  source_url: string;
-  version: string;
-  binding: 'operative' | 'recital';
-  amended: number;
-}
+import { expandQuery, label, provisionToChunkPrefix, type Chunk } from '../../shared/retrieval/core';
+export { label, provisionToChunkPrefix, type Chunk };
 
 export const EMBED_MODEL = '@cf/baai/bge-small-en-v1.5';
-
-/** "art_6.3" -> "art_6#3", "anx_III.4.a" -> "anx_III#4", "art_50" -> "art_50" */
-export function provisionToChunkPrefix(id: string): string {
-  const [head, para] = id.split('.');
-  return para ? `${head}#${para}` : head;
-}
-
-export function label(c: Pick<Chunk, 'kind' | 'number' | 'paragraph'>): string {
-  if (c.kind === 'recital') return `Recital ${c.number}`;
-  if (c.kind === 'annex') return `Annex ${c.number}${c.paragraph ? `, point ${c.paragraph.split('-')[0]}` : ''}`;
-  return `Article ${c.number}${c.paragraph ? `(${c.paragraph.split('-')[0]})` : ''}`;
-}
 
 export async function chunksForProvisions(env: Env, ids: string[], perId = 2): Promise<Chunk[]> {
   const out: Chunk[] = [];

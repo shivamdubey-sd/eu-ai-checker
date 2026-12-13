@@ -30,7 +30,7 @@ jobs:
       - name: Resolve Cloudflare account from the token when no account ID is set
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID == ''
         run: |
-          ACC=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=50" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s).result||[];if(r.length===1)console.log(r[0].id);else console.error('Token can access '+r.length+' accounts; set CLOUDFLARE_ACCOUNT_ID to choose one.')})")
+          ACC=$( (curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=50" || true) | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s).result||[];if(r.length===1)console.log(r[0].id);else console.error('Token can access '+r.length+' accounts; set CLOUDFLARE_ACCOUNT_ID to choose one.')})" || true)
           if [ -n "$ACC" ]; then echo "::add-mask::$ACC"; echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> $GITHUB_ENV; fi
       - name: Check which secrets are configured (names only)
         id: secrets
@@ -46,19 +46,19 @@ jobs:
       - name: Create Vectorize index (idempotent)
         if: steps.secrets.outputs.cf == 'true'
         working-directory: worker
-        run: npx wrangler vectorize create proviso-ai-act --dimensions=384 --metric=cosine || echo "index exists"
+        run: npx wrangler vectorize create proviso-ai-act --dimensions=384 --metric=cosine 2>&1 | tee /tmp/log-vectorize.txt || echo "index exists or creation failed (see status)"
       - name: Deploy Worker
         if: steps.secrets.outputs.cf == 'true'
         id: deploy
         working-directory: worker
         run: |
-          npx wrangler deploy 2>&1 | tee /tmp/deploy.log
+          npx wrangler deploy 2>&1 | tee /tmp/deploy.log /tmp/log-deploy.txt
           URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
           echo "url=$URL" >> $GITHUB_OUTPUT
       - name: Apply D1 migrations
         if: steps.secrets.outputs.cf == 'true'
         working-directory: worker
-        run: npx wrangler d1 migrations apply proviso --remote
+        run: npx wrangler d1 migrations apply proviso --remote 2>&1 | tee /tmp/log-migrations.txt
       - name: Set Worker secrets
         if: steps.secrets.outputs.cf == 'true'
         working-directory: worker
@@ -103,7 +103,8 @@ jobs:
           node -e "
             const fs=require('fs');
             const r=(f)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
-            fs.writeFileSync('deploy/status.json', JSON.stringify({updatedAt:new Date().toISOString(), commit:process.env.GITHUB_SHA, secretsPresent:r('/tmp/secrets.json'), workerUrl:'${{ steps.deploy.outputs.url }}'||null, health:r('/tmp/health.json'), knowledgeBase:r('/tmp/kb.json')}, null, 2)+'\n');
+            const tail=(f)=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(l=>l.trim()&&!/token|secret|key=/i.test(l)).slice(-25)}catch{return null}};
+            fs.writeFileSync('deploy/status.json', JSON.stringify({updatedAt:new Date().toISOString(), commit:process.env.GITHUB_SHA, secretsPresent:r('/tmp/secrets.json'), workerUrl:'${{ steps.deploy.outputs.url }}'||null, health:r('/tmp/health.json'), knowledgeBase:r('/tmp/kb.json'), logs:{vectorize:tail('/tmp/log-vectorize.txt'), deploy:tail('/tmp/log-deploy.txt'), migrations:tail('/tmp/log-migrations.txt')}}, null, 2)+'\n');
           "
           git config user.name "proviso-deploy-bot"
           git config user.email "actions@users.noreply.github.com"
