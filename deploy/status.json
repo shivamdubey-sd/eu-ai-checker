@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-13T13:48:35.954Z",
-  "commit": "30a023abf54be126221653b8a6eb3822ab118771",
+  "updatedAt": "2026-12-13T13:52:21.854Z",
+  "commit": "100d1a7dd423b6a4def796ada35e8e092df206d7",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -10,5 +10,59 @@
   },
   "workerUrl": null,
   "health": null,
-  "knowledgeBase": null
+  "knowledgeBase": null,
+  "logs": {
+    "vectorize": [
+      " ⛅️ wrangler 4.173.1",
+      "────────────────────",
+      "🚧 Creating index: 'proviso-ai-act'",
+      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/b3bc3c84f1d60432fa5c62fb8b6f3bdc/vectorize/v2/indexes) failed.\u001b[0m",
+      "  Authentication error [code: 10000]",
+      "  To learn more about this error, visit: \u001b[4mhttps://developers.cloudflare.com/api/resources/vectorize/subresources/indexes/methods/create\u001b[0m",
+      "Please ensure it has the correct permissions for this operation.",
+      "Getting User settings...",
+      "┌────────────────────────────────────┬──────────────────────────────────┐",
+      "│ Account Name                       │ Account ID                       │",
+      "├────────────────────────────────────┼──────────────────────────────────┤",
+      "│ Shivamdubey961@gmail.com's Account │ b3bc3c84f1d60432fa5c62fb8b6f3bdc │",
+      "└────────────────────────────────────┴──────────────────────────────────┘",
+      "🎢 Membership roles in \"Shivamdubey961@gmail.com's Account\": Contact account super admin to change your permissions.",
+      "- Super Administrator - All Privileges",
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-13_13-52-10_659.log\""
+    ],
+    "deploy": [
+      " ⛅️ wrangler 4.173.1",
+      "────────────────────",
+      "Total Upload: 829.15 KiB / gzip: 164.33 KiB",
+      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/b3bc3c84f1d60432fa5c62fb8b6f3bdc/d1/database/proviso) failed.\u001b[0m",
+      "  Authentication error [code: 10000]",
+      "Please ensure it has the correct permissions for this operation.",
+      "Getting User settings...",
+      "┌────────────────────────────────────┬──────────────────────────────────┐",
+      "│ Account Name                       │ Account ID                       │",
+      "├────────────────────────────────────┼──────────────────────────────────┤",
+      "│ Shivamdubey961@gmail.com's Account │ b3bc3c84f1d60432fa5c62fb8b6f3bdc │",
+      "└────────────────────────────────────┴──────────────────────────────────┘",
+      "🎢 Membership roles in \"Shivamdubey961@gmail.com's Account\": Contact account super admin to change your permissions.",
+      "- Super Administrator - All Privileges",
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-13_13-52-12_645.log\""
+    ],
+    "migrations": [
+      " ⛅️ wrangler 4.173.1",
+      "────────────────────",
+      "Resource location: remote ",
+      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/b3bc3c84f1d60432fa5c62fb8b6f3bdc/d1/database/proviso) failed.\u001b[0m",
+      "  Authentication error [code: 10000]",
+      "Please ensure it has the correct permissions for this operation.",
+      "Getting User settings...",
+      "┌────────────────────────────────────┬──────────────────────────────────┐",
+      "│ Account Name                       │ Account ID                       │",
+      "├────────────────────────────────────┼──────────────────────────────────┤",
+      "│ Shivamdubey961@gmail.com's Account │ b3bc3c84f1d60432fa5c62fb8b6f3bdc │",
+      "└────────────────────────────────────┴──────────────────────────────────┘",
+      "🎢 Membership roles in \"Shivamdubey961@gmail.com's Account\": Contact account super admin to change your permissions.",
+      "- Super Administrator - All Privileges",
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-13_13-52-15_376.log\""
+    ]
+  }
 }
