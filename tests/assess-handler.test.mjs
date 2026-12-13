@@ -11,14 +11,14 @@ const srv = http.createServer((req, res) => {
     if (mode === 'auth') { res.writeHead(401); return res.end(JSON.stringify({ error: { type: 'authentication_error' } })); }
     if (mode === 'flaky' && hits === 1) { res.writeHead(529); return res.end('{}'); }
     if (mode === 'slow') return; // never responds -> timeout
-    assert.equal(body.tool_choice.name, 'record_assessment');
+    assert.equal(body.output_config.format.type, 'json_schema'); assert.equal(body.output_config.format.schema.additionalProperties, false);
     assert.ok(body.messages[0].content.includes('<product_description>'));
     const short = /^<product_description>\n.{0,40}\n<\/product_description>$/s.test(body.messages[0].content);
     const input = short
       ? { status: 'needs_info', riskTier: 'Undetermined', riskTierReason: 'Purpose unclear', summaryVerdict: 'More detail needed', followUpQuestions: ['Who uses the platform and for what decisions?', 'Does AI score or rank applicants?'] }
       : { status: 'assessed', riskTier: 'High', riskTierReason: 'Annex III employment', summaryVerdict: 'High-risk', euAiActArticles: ['Article 6 - Classification', 'Made up thing'], complianceGaps: [{ gap: 'Oversight', detail: 'x' }], requiredActions: ['Do a thing'], prohibitedPractices: false };
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ content: [{ type: 'tool_use', name: 'record_assessment', input }] }));
+    res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(input) }] }));
   });
 });
 await new Promise((r) => srv.listen(8799, r));

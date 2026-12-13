@@ -48,6 +48,25 @@ const TOOL = {
   },
 };
 
+/** Convert a JSON schema to the subset accepted by structured outputs:
+ *  every object closed (additionalProperties false) with all properties required;
+ *  numeric/length bounds removed (enforced in sanitize() instead). */
+function strictSchema(node) {
+  if (Array.isArray(node)) return node.map(strictSchema);
+  if (!node || typeof node !== 'object') return node;
+  const out = {};
+  for (const [k, v] of Object.entries(node)) {
+    if (['maxItems', 'minimum', 'maximum', 'minLength', 'maxLength'].includes(k)) continue;
+    out[k] = strictSchema(v);
+  }
+  if (out.type === 'object' && out.properties) {
+    out.additionalProperties = false;
+    out.required = Object.keys(out.properties);
+  }
+  return out;
+}
+const OUTPUT_SCHEMA = strictSchema(TOOL.input_schema);
+
 const log = (o) => console.log(JSON.stringify({ svc: 'assess', ...o }));
 
 class UpstreamError extends Error {
@@ -64,8 +83,7 @@ async function callClaude(description, requestId) {
     max_tokens: 1500,
     temperature: 0,
     system: SYSTEM,
-    tools: [TOOL],
-    tool_choice: { type: 'tool', name: TOOL.name },
+    output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
     messages: [{ role: 'user', content: `<product_description>\n${description}\n</product_description>` }],
   };
   let last;
@@ -103,9 +121,15 @@ async function callClaude(description, requestId) {
         continue;
       }
       const data = await r.json();
-      const block = (data.content || []).find((c) => c.type === 'tool_use');
-      if (!block) throw new UpstreamError(502, 'ai_bad_output', 'The AI response was incomplete. Please try again.');
-      return { ...block.input, __model: body.model, __fallbackReason: fallbackReason };
+      const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        log({ requestId, event: 'bad_json', stop: data.stop_reason, chars: text.length });
+        throw new UpstreamError(502, 'ai_bad_output', 'The AI response was incomplete. Please try again.');
+      }
+      return { ...parsed, __model: body.model, __fallbackReason: fallbackReason };
     } catch (e) {
       if (e instanceof UpstreamError) throw e;
       last = e.name === 'AbortError' ? new UpstreamError(504, 'timeout', 'The analysis took too long. Please try again.') : new UpstreamError(503, 'network', 'Could not reach the AI service. Please try again.');
