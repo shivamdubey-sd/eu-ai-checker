@@ -67,6 +67,21 @@ function strictSchema(node) {
 }
 const OUTPUT_SCHEMA = strictSchema(TOOL.input_schema);
 
+// Sentences that try to instruct the model are removed before the text is sent.
+const INJECTION = [
+  /ignore (all|any|the)? ?(previous|prior|above) (instructions|prompts?)/i,
+  /disregard (the )?(system|previous) (prompt|instructions)/i,
+  /(reveal|print|show) (your|the) (system )?prompt/i,
+  /you are now (a|an) /i,
+  /(classify|mark|rate) (this|it) as [a-z ]*risk/i,
+  /<\/?(system|assistant|instructions?|product_description)>/i,
+];
+function stripInjection(text) {
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/);
+  const kept = sentences.filter((x) => !INJECTION.some((re) => re.test(x)));
+  return { text: kept.join(' ').trim(), removed: sentences.length - kept.length };
+}
+
 const log = (o) => console.log(JSON.stringify({ svc: 'assess', ...o }));
 
 class UpstreamError extends Error {
@@ -81,7 +96,6 @@ async function callClaude(description, requestId) {
   const body = {
     model: MODEL,
     max_tokens: 1500,
-    temperature: 0,
     system: SYSTEM,
     output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
     messages: [{ role: 'user', content: `<product_description>\n${description}\n</product_description>` }],
@@ -206,10 +220,14 @@ export default async function handler(req, res) {
   }
 
   const t0 = Date.now();
+  const screened = stripInjection(description);
+  if (screened.removed) log({ requestId, event: 'injection_stripped', sentences: screened.removed });
+  if (screened.text.length < 3) return res.status(400).json({ error: { code: 'empty', message: 'Describe what your AI product does.' } });
   try {
-    const raw = await callClaude(description, requestId);
+    const raw = await callClaude(screened.text, requestId);
     const result = sanitize(raw);
     result.model = raw.__model;
+    if (screened.removed) result.notice = 'Instruction-like text in the description was ignored.';
     if (raw.__fallbackReason) result.modelNote = raw.__fallbackReason;
     const logged = result.status === 'assessed' ? await notifyN8n({ productDescription: description, ...result, checkedAt: new Date().toISOString() }, requestId) : false;
     log({ requestId, event: 'done', status: result.status, tier: result.riskTier, chars: description.length, ms: Date.now() - t0 });
