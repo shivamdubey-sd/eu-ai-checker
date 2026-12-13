@@ -3,6 +3,7 @@
 // it is never sent to the browser.
 
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || 'claude-sonnet-4-6';
 const API_BASE = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
 const TIMEOUT_MS = 25_000;
 const MAX_CHARS = 4000;
@@ -81,7 +82,21 @@ async function callClaude(description, requestId) {
       });
       log({ requestId, event: 'upstream', attempt, status: r.status, ms: Date.now() - t0 });
       if (r.status === 401 || r.status === 403) throw new UpstreamError(503, 'ai_auth', 'The AI service is not configured correctly. The site owner has been notified.');
-      if (r.status === 400) throw new UpstreamError(502, 'ai_rejected', 'The AI service rejected the request.');
+      if (r.status === 400 || r.status === 404) {
+        let detail = {};
+        try { detail = (await r.json())?.error ?? {}; } catch { /* ignore */ }
+        const msg = String(detail.message ?? '').slice(0, 300);
+        log({ requestId, event: 'upstream_rejected', status: r.status, type: detail.type, message: msg, model: body.model });
+        if (/credit balance|billing/i.test(msg)) throw new UpstreamError(503, 'ai_billing', 'The AI service is temporarily unavailable (account credit). The site owner has been notified.');
+        if ((r.status === 404 || /model/i.test(msg)) && body.model !== FALLBACK_MODEL) {
+          body.model = FALLBACK_MODEL;
+          attempt--; // retry with the fallback model, does not count as a retry
+          continue;
+        }
+        const err = new UpstreamError(502, 'ai_rejected', 'The AI service rejected the request.');
+        err.diag = `${detail.type ?? ''}: ${msg.slice(0, 160)}`; // TEMP diagnostics, removed after verification
+        throw err;
+      }
       if (r.status === 429 || r.status >= 500) {
         last = new UpstreamError(503, 'ai_busy', 'The AI service is busy right now. Please try again in a minute.');
         await new Promise((res) => setTimeout(res, 1000 * (attempt + 1)));
@@ -175,6 +190,6 @@ export default async function handler(req, res) {
   } catch (e) {
     const status = e.status || 500;
     log({ requestId, event: 'failed', code: e.code || 'internal', ms: Date.now() - t0 });
-    return res.status(status).json({ error: { code: e.code || 'internal', message: e.message || 'Something failed on our side. Please try again.' }, requestId });
+    return res.status(status).json({ error: { code: e.code || 'internal', message: e.message || 'Something failed on our side. Please try again.', ...(e.diag ? { diag: e.diag } : {}) }, requestId });
   }
 }
