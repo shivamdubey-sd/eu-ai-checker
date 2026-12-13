@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-13T08:13:20.807Z",
+  "commit": "8173d5075a26dda1494aaea1bec41f0ab965b9c4",
+  "secretsPresent": {
+    "CLOUDFLARE_API_TOKEN": false,
+    "CLOUDFLARE_ACCOUNT_ID": false,
+    "ANTHROPIC_API_KEY": false,
+    "TURNSTILE_SECRET_KEY": false,
+    "N8N_WEBHOOK_URL": false
+  },
+  "workerUrl": null,
+  "health": null,
+  "knowledgeBase": null
+}
