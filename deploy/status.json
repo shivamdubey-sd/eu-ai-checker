@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-17T20:08:42.117Z",
-  "commit": "525f26d461751614124287580132f51a68902cd9",
+  "updatedAt": "2026-12-17T20:14:40.343Z",
+  "commit": "2e2a67651f32f4864267c6cafc724ab5c5052e1b",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -18,16 +18,26 @@
     "accounts": true
   },
   "knowledgeBase": {
-    "meta": {},
-    "counts": {},
+    "meta": {
+      "consolidated_version": "20260727",
+      "ingested_at": "2026-12-13T08:19:58.984Z",
+      "chunk_count": "961",
+      "source": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727",
+      "annex_sections_fixed": "2026-12-17"
+    },
+    "counts": {
+      "annex": 90,
+      "article": 624,
+      "recital": 247
+    },
     "monitor": null,
     "semanticSearch": true
   },
   "steps": {
     "workerSecrets": "success",
     "kbChunksBefore": "0",
-    "ingest": "failure",
-    "compare": "skipped",
+    "ingest": "success",
+    "compare": "success",
     "smoke": "success"
   },
   "workerSecretNames": [
@@ -41,13 +51,13 @@
       "🚧 Creating index: 'proviso-ai-act'",
       "  vectorize.index.duplicate_name - Index name \"proviso-ai-act\" [code: 3002]",
       "  If you think this is a bug, please open an issue at: \u001b[4mhttps://github.com/cloudflare/workers-sdk/issues/new/choose\u001b[0m",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-08-18_901.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-13-56_528.log\""
     ],
     "deploy": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
       "───────────────────────────────────────────────",
-      "Total Upload: 867.85 KiB / gzip: 175.73 KiB",
-      "Worker Startup Time: 17 ms",
+      "Total Upload: 867.97 KiB / gzip: 175.80 KiB",
+      "Worker Startup Time: 30 ms",
       "Your Worker has access to the following bindings:",
       "Binding                                                            Resource                  ",
       "env.CACHE (inherited)                                              KV Namespace              ",
@@ -63,11 +73,11 @@
       "env.PER_IP_DAILY_ASSESS (\"1\")                                      Environment Variable      ",
       "env.PER_IP_DAILY_COPILOT (\"3\")                                     Environment Variable      ",
       "env.RETENTION_DAYS (\"365\")                                         Environment Variable      ",
-      "Uploaded proviso-api (1.96 sec)",
-      "Deployed proviso-api triggers (1.19 sec)",
+      "Uploaded proviso-api (4.17 sec)",
+      "Deployed proviso-api triggers (0.99 sec)",
       "  https://proviso-api.shivamdubey961.workers.dev",
       "  schedule: 17 4 * * *",
-      "Current Version ID: 35f12f30-c59e-4bbf-b661-6dde0d32460d"
+      "Current Version ID: cb06b64e-20fa-4ce4-a733-1d69b635d2b5"
     ],
     "migrations": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
@@ -76,19 +86,58 @@
       "✅ No migrations to apply!"
     ],
     "ingest": [
+      "      \"served_by\": \"v3-prod\",",
+      "      \"served_by_region\": \"ENAM\",",
+      "      \"served_by_colo\": \"EWR\",",
+      "      \"served_by_primary\": true,",
+      "      \"timings\": {",
+      "        \"sql_duration_ms\": 123.8427",
+      "      },",
+      "      \"duration\": 123.8427,",
+      "      \"changes\": 4036,",
+      "      \"last_row_id\": 5,",
+      "      \"changed_db\": true,",
+      "      \"size_after\": 2252800,",
+      "      \"rows_read\": 0,",
+      "      \"rows_written\": 3854,",
+      "      \"num_tables\": 18,",
+      "      \"total_attempts\": 1",
+      "    }",
+      "  }",
+      "]",
+      "\rEmbedded 50/961\rEmbedded 100/961\rEmbedded 150/961\rEmbedded 200/961\rEmbedded 250/961\rEmbedded 300/961\rEmbedded 350/961\rEmbedded 400/961\rEmbedded 450/961\rEmbedded 500/961\rEmbedded 550/961\rEmbedded 600/961\rEmbedded 650/961\rEmbedded 700/961\rEmbedded 750/961\rEmbedded 800/961\rEmbedded 850/961\rEmbedded 900/961\rEmbedded 950/961\rEmbedded 961/961",
+      "Wrote build/vectors.ndjson",
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
       "───────────────────────────────────────────────",
-      "Resource location: remote ",
-      "\u001b[33m▲ \u001b[43;33m[\u001b[43;30mWARNING\u001b[43;33m]\u001b[0m \u001b[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.\u001b[0m",
-      "🌀 Executing on remote database proviso (3d81ee53-53dc-40f2-8f72-d27fa399a33f):",
-      "🌀 To execute on your local development database, remove the --remote flag from your wrangler command.",
-      "Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.",
-      "├ Checking if file needs uploading",
-      "│",
-      "🌀 File already uploaded. Processing.",
-      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mUNIQUE constraint failed: provisions.chunk_id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_PRIMARYKEY)\u001b[0m",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-08-35_120.log\""
+      "✨ Enqueued 961 vectors into index 'proviso-ai-act' for upsertion. Mutation changeset identifier: 87d01a18-9f40-4ac0-9751-93a2ac8bf030",
+      "✅ Successfully enqueued 961 vectors into index 'proviso-ai-act' for upsertion."
     ],
-    "compare": null
+    "compare": [
+      "      \"recallAt5\": 80,",
+      "      \"mrr\": 0.53",
+      "    }",
+      "  },",
+      "  \"heldout\": {",
+      "    \"keyword\": {",
+      "      \"queries\": 84,",
+      "      \"recallAt1\": 61,",
+      "      \"recallAt5\": 93,",
+      "      \"mrr\": 0.74",
+      "    },",
+      "    \"semantic\": {",
+      "      \"queries\": 84,",
+      "      \"recallAt1\": 38,",
+      "      \"recallAt5\": 71,",
+      "      \"mrr\": 0.51",
+      "    },",
+      "    \"hybrid\": {",
+      "      \"queries\": 84,",
+      "      \"recallAt1\": 42,",
+      "      \"recallAt5\": 89,",
+      "      \"mrr\": 0.6",
+      "    }",
+      "  }",
+      "}"
+    ]
   }
 }

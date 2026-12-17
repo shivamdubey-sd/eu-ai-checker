@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-17T20:14:33.244Z",
+  "embeddingModel": "@cf/baai/bge-small-en-v1.5",
+  "corpusChunks": 961,
+  "embeddedChunks": 961,
+  "dev": {
+    "keyword": {
+      "queries": 30,
+      "recallAt1": 70,
+      "recallAt5": 93,
+      "mrr": 0.81
+    },
+    "semantic": {
+      "queries": 30,
+      "recallAt1": 37,
+      "recallAt5": 83,
+      "mrr": 0.56
+    },
+    "hybrid": {
+      "queries": 30,
+      "recallAt1": 30,
+      "recallAt5": 80,
+      "mrr": 0.53
+    }
+  },
+  "heldout": {
+    "keyword": {
+      "queries": 84,
+      "recallAt1": 61,
+      "recallAt5": 93,
+      "mrr": 0.74
+    },
+    "semantic": {
+      "queries": 84,
+      "recallAt1": 38,
+      "recallAt5": 71,
+      "mrr": 0.51
+    },
+    "hybrid": {
+      "queries": 84,
+      "recallAt1": 42,
+      "recallAt5": 89,
+      "mrr": 0.6
+    }
+  }
+}
