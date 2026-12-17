@@ -5,7 +5,7 @@ name: Deploy API (Cloudflare)
 on:
   push:
     branches: [main, v2-platform]
-    paths: ['worker/**', 'shared/**', 'scripts/**', 'kb/**', '.github/workflows/deploy-api.yml']
+    paths: ['worker/**', 'shared/**', 'scripts/**', 'kb/**', 'deploy/trigger.txt', '.github/workflows/deploy-api.yml']
   workflow_dispatch:
     inputs:
       reingest:
