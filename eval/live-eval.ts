@@ -18,8 +18,10 @@ import type { Facts } from '../shared/engine/types';
 
 const BASE = (process.env.PROVISO_URL ?? 'https://eu-ai-checker.vercel.app').replace(/\/$/, '');
 const PASS = process.env.ADMIN_PASSPHRASE;
-const N_ANALYZE = Number(process.env.N_ANALYZE ?? 8);
-const N_COPILOT = Number(process.env.N_COPILOT ?? 12);
+const N_ANALYZE = Number(process.env.N_ANALYZE ?? 6);
+const N_COPILOT = Number(process.env.N_COPILOT ?? 10);
+const MAX_USD = Number(process.env.MAX_USD ?? 0.55);
+let spentUsd = 0;
 if (!PASS) {
   console.error('ADMIN_PASSPHRASE is required (live evaluation bypasses visitor limits as administrator).');
   process.exit(1);
@@ -40,11 +42,13 @@ async function call(path: string, body?: unknown) {
   }
   const text = await r.text();
   let json: any;
+  const track = (j: any) => { for (const t of j?.trace ?? []) spentUsd += t.costUsd ?? 0; if (spentUsd > MAX_USD) throw new Error(`Budget guard: $${spentUsd.toFixed(3)} exceeds $${MAX_USD}`); };
   try {
     json = JSON.parse(text);
   } catch {
     json = { raw: text.slice(0, 200) };
   }
+  track(json);
   return { status: r.status, json, ms: Date.now() - t0 };
 }
 const costOf = (trace: { costUsd?: number }[] = []) => trace.reduce((a, t) => a + (t.costUsd ?? 0), 0);

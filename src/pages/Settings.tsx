@@ -123,11 +123,11 @@ export default function Settings() {
                 {(['assessment', 'copilot', 'simulation'] as const).map((k) => (
                   <div key={k}>
                     <dt className="text-muted">{k === 'assessment' ? 'Assessments' : k === 'copilot' ? 'Copilot' : 'Change explanations'}</dt>
-                    <dd className="font-display text-[22px] font-bold tabular">{allowance.admin ? '∞' : `${allowance.usage[k].remaining}/${allowance.usage[k].limit}`}</dd>
+                    <dd className="font-display text-[22px] font-bold tabular">{allowance.admin ? '∞' : !allowance.publicAi.enabled ? 'Off' : `${allowance.usage[k].remaining}/${allowance.usage[k].limit}`}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="text-[13px] text-ink-2 mt-3">This public demo allows each visitor one live assessment, three Copilot questions and one AI change explanation per 24 hours, under a global daily cap. Samples, the simulator, the regulation explorer and reports are unlimited.</p>
+              <p className="text-[13px] text-ink-2 mt-3">{allowance.admin || allowance.publicAi.enabled ? 'Live AI is open: each visitor gets one live assessment, three Copilot questions and one AI change explanation per 24 hours, under a global daily cap.' : 'Live AI is off on this public demo so it costs nothing to run. Pre-generated AI demonstrations are shown instead.'} Samples, the simulator, the regulation explorer and reports are always available.</p>
             </>
           ) : (
             <p className="text-[14px] text-ink-2">Usage information is unavailable right now.</p>

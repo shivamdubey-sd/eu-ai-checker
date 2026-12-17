@@ -8,7 +8,7 @@ on:
         description: EUR-Lex consolidated version (YYYYMMDD)
         default: '20260727'
   push:
-    branches: [main, v2-platform]
+    branches: [v2-platform] # the corpus is reviewed through CI before it reaches main
     paths: ['scripts/eurlex-parser.mjs', 'scripts/ingest-eurlex.mjs', '.github/workflows/build-kb.yml']
 permissions:
   contents: write
@@ -22,8 +22,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Ingest from EUR-Lex (fails on implausible counts)
+        id: ingest
         run: node scripts/ingest-eurlex.mjs --version "${{ inputs.version || '20260727' }}"
       - name: Package for the API
+        if: steps.ingest.outcome == 'success'
         run: |
           mkdir -p kb
           node -e "
@@ -34,10 +36,21 @@ jobs:
             fs.writeFileSync('kb/corpus.json', JSON.stringify({meta, chunks}));
             console.log('chunks', chunks.length);
           "
-      - name: Commit knowledge base
+      - name: Record ingest status
+        if: always()
+        run: |
+          mkdir -p kb
+          node -e "
+            const fs=require('fs');
+            let log=[];try{log=fs.readFileSync('build/ingest-log.txt','utf8').split('\n')}catch{}
+            fs.writeFileSync('kb/ingest-status.json', JSON.stringify({at:new Date().toISOString(), outcome:'${{ steps.ingest.outcome }}', version:'${{ inputs.version || '20260727' }}', log}, null, 2)+'\n');
+          "
+      - name: Commit knowledge base and status
+        if: always()
         run: |
           git config user.name "proviso-kb-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add kb/corpus.json
-          git commit -m "chore(kb): ingest AI Act from EUR-Lex (consolidated ${{ inputs.version || '20260727' }})" || exit 0
+          git add kb/ingest-status.json
+          [ "${{ steps.ingest.outcome }}" = "success" ] && git add kb/corpus.json
+          git commit -m "chore(kb): ingest AI Act from EUR-Lex (consolidated ${{ inputs.version || '20260727' }}) [skip ci]" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

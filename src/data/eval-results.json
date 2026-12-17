@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T20:33:04.450Z",
+  "generatedAt": "2026-12-17T21:17:28.625Z",
   "rules": {
     "total": 30,
     "passed": 30,
@@ -119,10 +119,10 @@
     "passed": 52
   },
   "integration": {
-    "total": 88,
-    "passed": 88,
-    "adversarialTotal": 44,
-    "adversarialPassed": 44,
+    "total": 100,
+    "passed": 100,
+    "adversarialTotal": 50,
+    "adversarialPassed": 50,
     "runtimes": 2
   },
   "live": {

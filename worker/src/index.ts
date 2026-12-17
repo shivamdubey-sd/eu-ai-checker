@@ -9,6 +9,7 @@ import { rateLimit, requireHuman, verifyTurnstile } from './security';
 import { handleSimulate } from './simulate';
 import { ABOUT_HTML, ABOUT_TOC } from './internal-content.generated';
 import { redactForVisitor } from './redact';
+import { publicAi, setPublicAi } from './usage';
 import { ADMIN_LOGOUT_COOKIE, adminLogin, isAdmin, checkAllowance, commitUsage, d1UsageStore, identify, issueTicket, redeemTicket, usageSummary, type UsageContext, type UsageKind } from './usage';
 import { appendEvents, deleteSystem, exportAccount, listWorkspace, putSystem } from './workspace';
 
@@ -62,6 +63,17 @@ const routes: [string, RegExp, Handler][] = [
   ['POST', /^\/api\/admin\/login$/, async (req, env) => {
     const { passphrase } = await readJson<{ passphrase?: string }>(req, 2000);
     return json({ admin: true }, 200, { 'set-cookie': await adminLogin(usageCtx(env), req, String(passphrase ?? '')) });
+  }],
+  ['GET', /^\/api\/admin\/settings$/, async (req, env) => {
+    const ctx = usageCtx(env);
+    if (!(await isAdmin(ctx, req))) throw new HttpError(403, 'admin_only', 'Administrator only.');
+    return json({ publicAi: await publicAi(ctx) });
+  }],
+  ['POST', /^\/api\/admin\/settings$/, async (req, env) => {
+    const ctx = usageCtx(env);
+    if (!(await isAdmin(ctx, req))) throw new HttpError(403, 'admin_only', 'Administrator only.');
+    const b = await readJson<{ publicAi?: boolean; hours?: number }>(req, 1000);
+    return json({ publicAi: await setPublicAi(ctx, Boolean(b.publicAi), Number(b.hours ?? 24)) });
   }],
   ['POST', /^\/api\/admin\/logout$/, async () => json({ admin: false }, 200, { 'set-cookie': ADMIN_LOGOUT_COOKIE })],
 

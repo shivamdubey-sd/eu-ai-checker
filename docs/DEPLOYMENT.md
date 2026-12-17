@@ -35,13 +35,16 @@ The Vercel API function reads `deploy/status.json`. When it reports a healthy Wo
 
 | Control | Default |
 |---|---|
-| Live AI assessments per visitor per 24 hours | 1 (one extraction plus one analysis of that draft, via a signed ticket) |
+| Public live AI | Off by default; the owner turns it on for 1 hour to 7 days at `/admin` (D1 `app_settings`) |
+| Live AI assessments per visitor per 24 hours (when on) | 1 (one extraction plus one analysis of that draft, via a signed ticket) |
 | Copilot questions per visitor per 24 hours | 3 |
 | AI what-if explanations per visitor per 24 hours | 1 |
 | Global public model calls per UTC day | 300 (`DAILY_LLM_CAP`) |
 | Administrator model calls per UTC day | 150 (`ADMIN_DAILY_LLM_CAP`), separate pool |
 | Extraction cache | 30 days |
 | Copilot and what-if cache | 7 days |
+
+**Zero cost when idle.** No scheduled job calls a paid API: the Worker's daily cron only checks EUR-Lex for changes and purges expired rows; the daily deploy run and the retrieval comparison use Workers AI within its free allowance; the live evaluation and demo generation (`live-eval.yml`) run only when the owner triggers them. Hosting is on the Vercel Hobby and Cloudflare Workers Free plans, whose limits stop requests rather than bill for overage.
 
 A visitor is identified by a salted hash of the IP address and a signed first-party cookie; an allowance is refused if either has used it, and failed AI calls do not use it. Samples, the deterministic simulator, the regulation explorer and PDF/CSV reports make no AI calls and are unlimited.
 

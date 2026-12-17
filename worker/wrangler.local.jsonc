@@ -13,7 +13,7 @@
     "MODEL_FAST": "claude-haiku-5-5",
     "MODEL_SMART": "claude-sonnet-5-5",
     "DAILY_LLM_CAP": "300",
-    "ADMIN_DAILY_LLM_CAP": "150",
+    "ADMIN_DAILY_LLM_CAP": "250",
     "PER_IP_DAILY_ASSESS": "1",
     "PER_IP_DAILY_COPILOT": "3",
     "RETENTION_DAYS": "365"

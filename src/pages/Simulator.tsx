@@ -6,7 +6,9 @@ import { ANNEX_III_USE_CASES, getFact, setFact } from '@shared/engine/catalog';
 import { SCENARIOS } from '@shared/engine/scenarios';
 import type { ClassificationResult, Facts } from '@shared/engine/types';
 import { Button, DeterminationTag, InfoNote, PageHeader, Panel, ProvisionChip, RiskBadge, Select } from '@/components/ui';
-import { AllowanceNote, exhausted, useAllowance } from '@/components/Allowance';
+import { AllowanceNote, aiLive, exhausted, useAllowance } from '@/components/Allowance';
+import { DEMO, demoLabel } from '@/lib/demo';
+import { DEMO_SIMULATIONS, applyLever as applyDemoLever, simulationFacts } from '@shared/demo/definitions';
 import { ActivityTimeline } from '@/components/Trace';
 import { ApiError, api, type SimulateResponse } from '@/lib/api';
 import { newSystem } from '@/lib/derive';
@@ -32,14 +34,7 @@ function leverValue(f: Facts, path: string) {
   return String(getFact(f, path));
 }
 
-function applyLever(f: Facts, path: string, v: string): Facts {
-  if (path === 'annexIIIUseCase') {
-    if (v === '__none') return { ...setFact(f, 'annexIIIArea', 'none'), annexIIIUseCase: '' };
-    const uc = ANNEX_III_USE_CASES.find((u) => u.id === v)!;
-    return setFact(setFact(f, 'annexIIIArea', uc.area), 'annexIIIUseCase', uc.id);
-  }
-  return setFact(f, path, v);
-}
+const applyLever = applyDemoLever;
 
 function Column({ title, r, diff }: { title: string; r: ClassificationResult; diff?: { added: string[]; removed: string[] } }) {
   const next = r.deadlines.find((d) => d.relevant && !d.passed);
@@ -83,6 +78,19 @@ export default function Simulator() {
   const [explainErr, setExplainErr] = useState<string | null>(null);
   const [explaining, setExplaining] = useState(false);
   const material = baseResult.category !== result.category || diff.added.length > 0 || diff.removed.length > 0;
+  const live = aiLive(allowance);
+  // A pre-generated explanation exists for this exact before/after pair (demonstration scenarios).
+  const demoSim = DEMO_SIMULATIONS.find((d) => {
+    const { before, after } = simulationFacts(d);
+    return JSON.stringify(before) === JSON.stringify(base.facts) && JSON.stringify(after) === JSON.stringify(facts);
+  });
+  const demoExplain = demoSim ? DEMO.simulations[demoSim.id] : undefined;
+  const shown = explain ?? (!live ? demoExplain ?? null : null);
+  function loadDemo(id: string) {
+    const d = DEMO_SIMULATIONS.find((x) => x.id === id)!;
+    setBaseId(`scn:${d.base}`);
+    setFacts(simulationFacts(d).after);
+  }
   useEffect(() => {
     setExplain(null);
     setExplainErr(null);
@@ -135,7 +143,7 @@ export default function Simulator() {
           )}
           {changed.length > 0 && (
             <Panel title="Why it changes" action={<span className="text-[12.5px] text-muted">Live AI, grounded in the regulation text</span>}>
-              {!explain && (
+              {!shown && (
                 <div className="flex flex-col gap-2 items-start">
                   <p className="text-[14px] text-ink-2 max-w-2xl">{material ? 'Ask the model to explain this delta for a product team: what drives it, with quoted provisions, and what to change in the product. It cannot alter the rule engine’s result.' : 'These changes do not alter the classification or obligations, so there is nothing for the model to explain.'}</p>
                   {material && (
@@ -145,12 +153,13 @@ export default function Simulator() {
                   {explainErr && <p className="text-[13px] text-prohibited">{explainErr}</p>}
                 </div>
               )}
-              {explain?.explanation && (
+              {shown?.explanation && (
                 <div className="flex flex-col gap-4">
-                  <p className="text-[15px]">{explain.explanation.summary}</p>
-                  {explain.explanation.drivers.length > 0 && (
+                  {!explain && <InfoNote>{demoLabel()}</InfoNote>}
+                  <p className="text-[15px]">{shown.explanation.summary}</p>
+                  {shown.explanation.drivers.length > 0 && (
                     <ul className="flex flex-col gap-3">
-                      {explain.explanation.drivers.map((d) => (
+                      {shown.explanation.drivers.map((d) => (
                         <li key={d.chunk_id + d.point} className="text-[14px]">
                           <p>{d.point}</p>
                           <blockquote className="mt-1 border-l-2 border-cite pl-3 text-[13.5px] text-ink-2">“{d.quote}”{' '}
@@ -160,27 +169,32 @@ export default function Simulator() {
                       ))}
                     </ul>
                   )}
-                  {explain.explanation.productActions.length > 0 && (
+                  {shown.explanation.productActions.length > 0 && (
                     <div>
                       <div className="text-[13px] font-semibold mb-1">Product actions</div>
-                      <ul className="list-disc pl-5 text-[14px] text-ink-2 flex flex-col gap-1">{explain.explanation.productActions.map((a) => <li key={a}>{a}</li>)}</ul>
+                      <ul className="list-disc pl-5 text-[14px] text-ink-2 flex flex-col gap-1">{shown.explanation.productActions.map((a) => <li key={a}>{a}</li>)}</ul>
                     </div>
                   )}
-                  {explain.explanation.uncertainties.length > 0 && (
-                    <InfoNote>{explain.explanation.uncertainties.join(' ')}</InfoNote>
+                  {shown.explanation.uncertainties.length > 0 && (
+                    <InfoNote>{shown.explanation.uncertainties.join(' ')}</InfoNote>
                   )}
-                  {explain.explanation.rejected > 0 && <p className="text-[12.5px] text-muted">{explain.explanation.rejected} point{explain.explanation.rejected > 1 ? 's' : ''} removed because the quoted text could not be verified.</p>}
-                  <details className="text-[13px]"><summary className="cursor-pointer text-ink-2">How this was produced</summary><div className="mt-2"><ActivityTimeline steps={explain.trace} /></div></details>
+                  {shown.explanation.rejected > 0 && <p className="text-[12.5px] text-muted">{shown.explanation.rejected} point{shown.explanation.rejected > 1 ? 's' : ''} removed because the quoted text could not be verified.</p>}
+                  <details className="text-[13px]"><summary className="cursor-pointer text-ink-2">How this was produced</summary><div className="mt-2"><ActivityTimeline steps={shown.trace} /></div></details>
                 </div>
               )}
-              {explain && !explain.explanation && <p className="text-[14px] text-ink-2">{explain.note}</p>}
+              {shown && !shown.explanation && <p className="text-[14px] text-ink-2">{shown.note}</p>}
             </Panel>
           )}
           <Panel title="Try these">
             <ul className="grid md:grid-cols-2 gap-3 text-[14px] text-ink-2">
-              <li>Start from <strong className="text-ink">TalentRank CV screening</strong>, set profiling to No and “Only prepares a human decision” to Yes. Profiling was what kept the derogation unavailable.</li>
-              <li>Start from <strong className="text-ink">Consumer credit decisioning</strong> and change the role to Provider: the conformity assessment and technical documentation duties appear.</li>
-              <li>Add a chat interface to any minimal-risk system to see the Article 50 disclosure duty.</li>
+              {DEMO_SIMULATIONS.map((d) => (
+                <li key={d.id}>
+                  <button onClick={() => loadDemo(d.id)} className="text-left w-full h-full px-3 py-2.5 rounded-[var(--radius-control)] border border-line hover:border-brand bg-surface">
+                    <strong className="text-ink block">{d.title}</strong>
+                    <span>{d.hint}</span>
+                  </button>
+                </li>
+              ))}
               <li>Mark a deployer as a public body to see when a fundamental rights impact assessment is needed.</li>
             </ul>
           </Panel>

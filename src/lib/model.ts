@@ -56,6 +56,8 @@ export interface Analysis {
   generatedAt: string;
   costUsd: number;
   trace: TraceStep[];
+  /** Pre-generated demonstration attached to a sample system, not a run for this user. */
+  demo?: boolean;
 }
 
 export interface Override {

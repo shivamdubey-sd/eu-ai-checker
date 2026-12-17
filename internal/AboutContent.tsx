@@ -103,7 +103,7 @@ export function AboutContent() {
           <Section id="security" title="Security and privacy">
             <ul className="list-disc ml-5 flex flex-col gap-2">
               <li>API keys live only in server-side secrets. The browser never talks to the model provider.</li>
-              <li>Each visitor gets one live assessment, three Copilot questions and one AI what-if explanation per 24 hours, keyed by a salted IP hash and a signed cookie, under a global daily cap on model calls. Samples, the simulator, the regulation explorer and reports are unlimited and make no model calls.</li>
+              <li>Live AI is owner-only by default, so the public demo costs nothing when idle: visitors explore sample systems, the rule engine and real AI responses recorded once and labelled as demonstrations. The owner can open live AI for 1 hour to 7 days; visitors then get one live assessment, three Copilot questions and one AI what-if explanation per 24 hours, keyed by a salted IP hash and a signed cookie, under a global daily cap on model calls.</li>
               <li>Passkey sign-in: no passwords and no email addresses. Sessions are random tokens stored only as hashes.</li>
               <li>Every database query is scoped to the account from the server session. Users can export or delete everything; inactive accounts are purged after 12 months.</li>
               <li>Strict Content Security Policy, origin checks on writes, and request size limits.</li>

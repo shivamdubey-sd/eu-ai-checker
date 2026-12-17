@@ -52,6 +52,23 @@ await test('human verification issues cookie', async () => {
   const r = await call('/api/verify-human', { method: 'POST', body: { token: 'dev' } });
   assert.equal(r.status, 200); if (!VERCEL) assert.ok(cookie.startsWith('pv_h='));
 });
+await test('live AI is owner-only by default (server-enforced)', async () => {
+  const u = await call('/api/usage');
+  assert.equal(u.json.publicAi.enabled, false);
+  const r = await call('/api/copilot', { method: 'POST', body: { question: 'What is a deployer under the AI Act?' } });
+  assert.equal(r.status, 403); assert.equal(r.json.error.code, 'ai_owner_only');
+  const s = await call('/api/admin/settings', { method: 'POST', body: { publicAi: true } });
+  assert.equal(s.status, 403, 'visitors cannot change settings');
+});
+await test('owner can open live AI to visitors for a limited time', async () => {
+  assert.equal((await call('/api/admin/login', { method: 'POST', body: { passphrase: ADMIN } })).status, 200);
+  const s = await call('/api/admin/settings', { method: 'POST', body: { publicAi: true, hours: 2 } });
+  assert.equal(s.status, 200); assert.equal(s.json.publicAi.enabled, true);
+  assert.ok(new Date(s.json.publicAi.until).getTime() - Date.now() <= 2 * 3600_000 + 5000);
+  await call('/api/admin/logout', { method: 'POST', body: {} });
+  const u = await call('/api/usage');
+  assert.equal(u.json.admin, false); assert.equal(u.json.publicAi.enabled, true);
+});
 await test('rejects too-short descriptions', async () => {
   const r = await call('/api/assess/extract', { method: 'POST', body: { description: 'AI' } });
   assert.equal(r.status, 400);
@@ -176,6 +193,14 @@ await test('admin: sign-out restores visitor limits', async () => {
   const u = await call('/api/usage');
   assert.equal(u.json.admin, false);
   assert.equal(u.json.usage.assessment.remaining, 0);
+});
+await test('owner closes live AI again', async () => {
+  await call('/api/admin/login', { method: 'POST', body: { passphrase: ADMIN } });
+  const s = await call('/api/admin/settings', { method: 'POST', body: { publicAi: false } });
+  assert.equal(s.json.publicAi.enabled, false);
+  await call('/api/admin/logout', { method: 'POST', body: {} });
+  const r = await call('/api/copilot', { method: 'POST', body: { question: 'What is a provider under the AI Act?' } });
+  assert.equal(r.status, 403);
 });
 await test('unknown routes 404 with JSON error', async () => {
   const r = await call('/api/regulation/nope');

@@ -85,9 +85,13 @@ jobs:
         run: |
           N=$(npx wrangler d1 execute proviso --remote --json --command "SELECT COUNT(*) AS n FROM provisions" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s)[0].results[0].n)}catch{console.log(0)}})")
           echo "chunks=$N" >> $GITHUB_OUTPUT
+          # Reload when the committed corpus differs from what D1 holds (for example after a re-ingest).
+          D1V=$(npx wrangler d1 execute proviso --remote --json --command "SELECT value FROM kb_meta WHERE key='ingested_at'" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s)[0].results[0].value)}catch{console.log('')}})")
+          KBV=$(node -e "console.log(JSON.parse(require('fs').readFileSync('../kb/corpus.json','utf8')).meta.ingested_at||'')")
+          if [ "$D1V" != "$KBV" ]; then echo "stale=true" >> $GITHUB_OUTPUT; else echo "stale=false" >> $GITHUB_OUTPUT; fi
       - name: Ingest AI Act from EUR-Lex
         id: ingest
-        if: steps.secrets.outputs.cf == 'true' && (steps.kb.outputs.chunks == '0' || inputs.reingest)
+        if: steps.secrets.outputs.cf == 'true' && (steps.kb.outputs.chunks == '0' || steps.kb.outputs.stale == 'true' || inputs.reingest)
         shell: bash
         run: |
           set -o pipefail

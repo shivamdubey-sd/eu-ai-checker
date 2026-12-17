@@ -10,6 +10,8 @@ import { RiskMatrix, RisksTable } from '@/components/RisksTable';
 import { ActivityTimeline, DecisionTrace } from '@/components/Trace';
 import { Button, DeterminationTag, Empty, Field, InfoNote, Meter, Panel, ProvisionChip, RiskBadge, Select, Tabs, Term, inputCls } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
+import { AllowanceNote, aiLive, useAllowance } from '@/components/Allowance';
+import { demoLabel } from '@/lib/demo';
 import { applyAnalysis, readinessOf, reclassify } from '@/lib/derive';
 import { CATEGORY, fmtDate, relDays } from '@/lib/format';
 import { effectiveCategory, type AISystem } from '@/lib/model';
@@ -153,6 +155,7 @@ export default function SystemDetail() {
 function AssessmentTab({ s, busy, err, onGenerate }: { s: AISystem; busy: boolean; err: string | null; onGenerate: () => void }) {
   const r = s.result;
   const a = s.analysis?.draft;
+  const live = aiLive(useAllowance());
   const evidence = (path: string) => {
     const m = s.meta[path];
     return m?.evidence ? <span className="text-[12px] text-ink-2 italic">“{m.evidence}”</span> : null;
@@ -183,7 +186,8 @@ function AssessmentTab({ s, busy, err, onGenerate }: { s: AISystem; busy: boolea
         </Panel>
 
         {a ? (
-          <Panel title="AI analysis" action={<Button size="sm" variant="ghost" loading={busy} onClick={onGenerate} icon={<RefreshCw className="size-3.5" />}>Regenerate</Button>}>
+          <Panel title="AI analysis" action={live ? <Button size="sm" variant="ghost" loading={busy} onClick={onGenerate} icon={<RefreshCw className="size-3.5" />}>Regenerate</Button> : undefined}>
+            {s.analysis?.demo && <div className="mb-3"><InfoNote>{demoLabel()}</InfoNote></div>}
             <p className="text-[15px] leading-relaxed">{a.executive_summary}</p>
             <p className="text-[14px] text-ink-2 mt-3">{a.classification_explanation}</p>
             {a.key_points.length > 0 && (
@@ -222,7 +226,8 @@ function AssessmentTab({ s, busy, err, onGenerate }: { s: AISystem; busy: boolea
           <Panel title="AI analysis">
             <p className="text-[14.5px] text-ink-2">Generate a tailored explanation, gap analysis and remediation plan. The draft is validated: every gap must map to an applicable obligation and every citation to retrieved regulation text.</p>
             {err && <div className="mt-3"><InfoNote tone="warn">{err} The rule-based classification and plan below remain valid.</InfoNote></div>}
-            <Button className="mt-4" variant="primary" loading={busy} onClick={onGenerate} disabled={r.category === 'insufficient_information'} icon={<Sparkles className="size-4" />}>Generate analysis</Button>
+            <Button className="mt-4" variant="primary" loading={busy} onClick={onGenerate} disabled={r.category === 'insufficient_information' || !live} icon={<Sparkles className="size-4" />}>Generate analysis</Button>
+            <AllowanceNote kind="assessment" className="mt-2" />
           </Panel>
         )}
       </div>

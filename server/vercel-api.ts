@@ -15,6 +15,7 @@ import type { Chunk } from '../worker/src/retrieval';
 import { handleSimulate } from '../worker/src/simulate';
 import { ABOUT_HTML, ABOUT_TOC } from '../worker/src/internal-content.generated';
 import { redactForVisitor } from '../worker/src/redact';
+import { publicAi, setPublicAi } from '../worker/src/usage';
 import { ADMIN_LOGOUT_COOKIE, adminLogin, isAdmin, checkAllowance, commitUsage, identify, issueTicket, memoryUsageStore, redeemTicket, usageSummary, type UsageContext } from '../worker/src/usage';
 import { createHash } from 'node:crypto';
 
@@ -155,6 +156,14 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     if (method === 'POST' && p === '/api/admin/login') {
       const b = (await readBody(req, 2000)) as { passphrase?: string };
       return send(res, 200, { admin: true }, [await adminLogin(usage, webReq, String(b.passphrase ?? ''))]);
+    }
+    if (p === '/api/admin/settings') {
+      if (!(await isAdmin(usage, webReq))) throw new HttpError(403, 'admin_only', 'Administrator only.');
+      if (method === 'POST') {
+        const b = (await readBody(req, 1000)) as { publicAi?: boolean; hours?: number };
+        return send(res, 200, { publicAi: await setPublicAi(usage, Boolean(b.publicAi), Number(b.hours ?? 24)) });
+      }
+      return send(res, 200, { publicAi: await publicAi(usage) });
     }
     if (method === 'POST' && p === '/api/admin/logout') return send(res, 200, { admin: false }, [ADMIN_LOGOUT_COOKIE]);
     if (method === 'POST' && p === '/api/assess/extract') {

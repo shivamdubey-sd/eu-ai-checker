@@ -20,6 +20,8 @@ export interface UsageStore {
   record(keys: string[], kind: UsageKind, ts: number): Promise<void>;
   /** Count of admin passphrase attempts for this key today (brute-force protection). */
   bumpAdminAttempt(key: string): Promise<number>;
+  getSetting(key: string): Promise<string | null>;
+  setSetting(key: string, value: string): Promise<void>;
 }
 
 export function d1UsageStore(env: Env): UsageStore {
@@ -42,6 +44,13 @@ export function d1UsageStore(env: Env): UsageStore {
         .first<{ count: number }>();
       return row?.count ?? 1;
     },
+    async getSetting(key) {
+      const row = await env.DB.prepare(`SELECT value FROM app_settings WHERE key = ?1`).bind(key).first<{ value: string }>();
+      return row?.value ?? null;
+    },
+    async setSetting(key, value) {
+      await env.DB.prepare(`INSERT INTO app_settings(key, value, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = ?2, updated_at = ?3`).bind(key, value, Date.now()).run();
+    },
   };
 }
 
@@ -49,6 +58,7 @@ export function d1UsageStore(env: Env): UsageStore {
 export function memoryUsageStore(): UsageStore {
   const ev: { key: string; kind: UsageKind; ts: number }[] = [];
   const admin = new Map<string, number>();
+  const settings = new Map<string, string>();
   return {
     async events(keys, kind, since) {
       return ev.filter((e) => e.kind === kind && e.ts > since && keys.includes(e.key)).map((e) => e.ts);
@@ -62,6 +72,12 @@ export function memoryUsageStore(): UsageStore {
       const n = (admin.get(k) ?? 0) + 1;
       admin.set(k, n);
       return n;
+    },
+    async getSetting(key) {
+      return settings.get(key) ?? null;
+    },
+    async setSetting(key, value) {
+      settings.set(key, value);
     },
   };
 }
@@ -136,6 +152,33 @@ export async function isAdmin(ctx: UsageContext, req: Request) {
   return safeEqual(sig ?? '', await hmac(`${secretOf(ctx)}:${ctx.env.ADMIN_PASSPHRASE}`, `admin.${exp}`));
 }
 
+// ---- Public live AI: off by default; the owner can open it for a limited time ----
+
+export interface PublicAi {
+  enabled: boolean;
+  until: string | null;
+}
+
+export async function publicAi(ctx: UsageContext): Promise<PublicAi> {
+  const raw = await ctx.store.getSetting('public_ai');
+  if (!raw) return { enabled: false, until: null };
+  try {
+    const v = JSON.parse(raw) as PublicAi;
+    const live = v.enabled && (!v.until || new Date(v.until).getTime() > Date.now());
+    return { enabled: live, until: live ? v.until : null };
+  } catch {
+    return { enabled: false, until: null };
+  }
+}
+
+/** Owner action: open live AI to visitors for `hours` (1 to 168), or close it. */
+export async function setPublicAi(ctx: UsageContext, enabled: boolean, hours: number): Promise<PublicAi> {
+  const h = Math.min(168, Math.max(1, Math.round(Number(hours) || 24)));
+  const value: PublicAi = enabled ? { enabled: true, until: new Date(Date.now() + h * 3600_000).toISOString() } : { enabled: false, until: null };
+  await ctx.store.setSetting('public_ai', JSON.stringify(value));
+  return value;
+}
+
 export async function usageSummary(ctx: UsageContext, v: Visitor) {
   const since = Date.now() - WINDOW_MS;
   const out: Record<string, { limit: number; used: number; remaining: number; resetsAt: string | null }> = {};
@@ -146,12 +189,14 @@ export async function usageSummary(ctx: UsageContext, v: Visitor) {
     const used = uniq.length;
     out[kind] = { limit: LIMITS[kind], used, remaining: v.admin ? LIMITS[kind] : Math.max(0, LIMITS[kind] - used), resetsAt: uniq.length ? new Date(uniq[0] + WINDOW_MS).toISOString() : null };
   }
-  return { window: '24 hours', admin: v.admin, usage: out };
+  return { window: '24 hours', admin: v.admin, publicAi: await publicAi(ctx), usage: out };
 }
 
 /** Throw 429 if the visitor has no allowance left for `kind`. Call before doing the work. */
 export async function checkAllowance(ctx: UsageContext, v: Visitor, kind: UsageKind): Promise<void> {
   if (v.admin) return;
+  if (!(await publicAi(ctx)).enabled)
+    throw new HttpError(403, 'ai_owner_only', 'Live AI is switched off on this public demo so it costs nothing to run. The sample systems, pre-generated AI demonstrations, rule engine, simulator and regulation explorer are all available.');
   const u = (await usageSummary(ctx, v)).usage[kind];
   if (u.remaining <= 0) {
     const what = kind === 'assessment' ? 'live AI assessment' : kind === 'copilot' ? 'Copilot questions' : 'live what-if explanation';

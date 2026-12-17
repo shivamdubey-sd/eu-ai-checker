@@ -31,10 +31,22 @@ function renews(iso: string | null) {
   return ` Renews ${d.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.`;
 }
 
+/** True when this browser may call live AI: the administrator, or anyone while the owner has opened it. */
+export function aiLive(u: UsageSummary | null) {
+  return Boolean(u && (u.admin || u.publicAi?.enabled));
+}
+
 /** Inline note showing what this page's live AI feature has left today. Quiet when allowance remains. */
 export function AllowanceNote({ kind, className = '' }: { kind: UsageKind; className?: string }) {
   const u = useAllowance();
   if (!u) return null;
+  if (!aiLive(u))
+    return (
+      <p className={`text-[12.5px] text-muted flex items-center gap-1.5 ${className}`} role="status">
+        <Sparkles className="size-3.5 shrink-0" aria-hidden />
+        Live AI is off on this public demo so it costs nothing to run. Pre-generated AI demonstrations are shown instead.
+      </p>
+    );
   if (u.admin)
     return (
       <p className={`text-[12.5px] text-brand flex items-center gap-1.5 ${className}`}>
@@ -60,5 +72,5 @@ export function AllowanceNote({ kind, className = '' }: { kind: UsageKind; class
 }
 
 export function exhausted(u: UsageSummary | null, kind: UsageKind) {
-  return Boolean(u && !u.admin && u.usage[kind].remaining <= 0);
+  return !aiLive(u) || Boolean(u && !u.admin && u.usage[kind].remaining <= 0);
 }

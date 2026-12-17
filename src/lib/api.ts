@@ -89,6 +89,7 @@ export interface UsageSummary {
   window: string;
   admin: boolean;
   adminAvailable: boolean;
+  publicAi: { enabled: boolean; until: string | null };
   usage: Record<UsageKind, { limit: number; used: number; remaining: number; resetsAt: string | null }>;
 }
 
@@ -126,6 +127,12 @@ export const api = {
   usage: () => raw<UsageSummary>('/api/usage'),
   adminLogin: async (passphrase: string) => {
     const r = await raw<{ admin: boolean }>('/api/admin/login', { method: 'POST', body: JSON.stringify({ passphrase }) });
+    notifyUsage();
+    return r;
+  },
+  adminSettings: () => raw<{ publicAi: { enabled: boolean; until: string | null } }>('/api/admin/settings'),
+  setPublicAi: async (enabled: boolean, hours: number) => {
+    const r = await raw<{ publicAi: { enabled: boolean; until: string | null } }>('/api/admin/settings', { method: 'POST', body: JSON.stringify({ publicAi: enabled, hours }) });
     notifyUsage();
     return r;
   },

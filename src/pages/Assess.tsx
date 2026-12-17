@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { classify } from '@shared/engine/classify';
 import { emptyFacts, getFact, setFact } from '@shared/engine/catalog';
 import type { FactMeta, Facts, MissingFact } from '@shared/engine/types';
-import { AllowanceNote, exhausted, useAllowance } from '@/components/Allowance';
+import { AllowanceNote, aiLive, exhausted, useAllowance } from '@/components/Allowance';
+import { DEMO, demoLabel } from '@/lib/demo';
 import { FactsEditor } from '@/components/FactsEditor';
 import { ActivityTimeline } from '@/components/Trace';
 import { Button, DeterminationTag, Field, InfoNote, PageHeader, Panel, ProvisionChip, RiskBadge, inputCls } from '@/components/ui';
@@ -34,7 +35,11 @@ export default function Assess() {
   const [answered, setAnswered] = useState(0);
   const [ticket, setTicket] = useState<string | undefined>();
   const allowance = useAllowance();
-  const aiUsedUp = exhausted(allowance, 'assessment');
+  const live = aiLive(allowance);
+  const template = TEMPLATES.find((t) => t.text === text.trim());
+  const demoExtraction = !live && template ? DEMO.extractions[template.id] : undefined;
+  const [demoShown, setDemoShown] = useState(false);
+  const aiUsedUp = exhausted(allowance, 'assessment') && !demoExtraction;
   const MIN_CHARS = 80;
   const tooShort = text.trim().length < MIN_CHARS;
 
@@ -50,7 +55,8 @@ export default function Assess() {
     setBusy('Understanding your description…');
     setTrace([]);
     try {
-      const r = await api.extract(text, null);
+      const r = demoExtraction ?? (await api.extract(text, null));
+      setDemoShown(Boolean(demoExtraction));
       setFacts(r.facts);
       setMeta(r.meta);
       setQuestions(r.questions);
@@ -145,6 +151,7 @@ export default function Assess() {
 
             <div className="mt-5">
               <div className="text-[13px] font-semibold mb-2">Start from an industry example</div>
+              {!live && allowance && <p className="text-[12.5px] text-muted mb-2">Live AI is off on this public demo. Pick an example to see a real, pre-generated analysis, or use the guided questionnaire for your own system.</p>}
               <div className="flex flex-wrap gap-2">
                 {TEMPLATES.map((t) => (
                   <button key={t.id} onClick={() => setText(t.text)} className="h-8 px-3 rounded-full border border-line-strong text-[13px] text-ink-2 hover:border-brand hover:text-brand-ink bg-surface">
@@ -170,7 +177,7 @@ export default function Assess() {
 
             <div className="flex flex-wrap items-center gap-3 mt-6">
               <Button variant="primary" onClick={runExtract} loading={!!busy} disabled={tooShort || aiUsedUp} icon={<Wand2 className="size-4" />}>
-                Analyse description
+                {demoExtraction ? 'Show pre-generated analysis' : 'Analyse description'}
               </Button>
               <Button variant="ghost" onClick={startGuided} icon={<ClipboardList className="size-4" />}>Use guided questionnaire instead</Button>
             </div>
@@ -208,6 +215,11 @@ export default function Assess() {
           </button>
         }
       />
+      {demoShown && mode === 'ai' && (
+        <div className="mb-4">
+          <InfoNote>{demoLabel()} The facts and rules below are interactive: edit any fact and the classification updates.</InfoNote>
+        </div>
+      )}
       {injection && (
         <div className="mb-4">
           <InfoNote tone="warn">Your description contained instruction-like text (for example “ignore previous instructions”). It was treated as data and did not influence the rules.</InfoNote>
@@ -264,7 +276,7 @@ export default function Assess() {
             <p className="text-[14.5px] mt-3">{result.headline}</p>
             <p className="text-[13px] text-ink-2 mt-2">{result.obligations.length} obligations apply{result.missing.length ? `; ${result.missing.length} open question${result.missing.length === 1 ? '' : 's'}` : ''}.</p>
             <div className="flex flex-col gap-2 mt-5">
-              <Button variant="primary" onClick={analyzeAndSave} loading={!!busy} disabled={!canAnalyze || (!ticket && aiUsedUp)} icon={<Sparkles className="size-4" />}>
+              <Button variant="primary" onClick={analyzeAndSave} loading={!!busy} disabled={!canAnalyze || (!ticket && (aiUsedUp || !live))} icon={<Sparkles className="size-4" />}>
                 Generate analysis and plan
               </Button>
               {ticket ? (

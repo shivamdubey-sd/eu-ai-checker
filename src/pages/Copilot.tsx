@@ -1,7 +1,8 @@
 import { BadgeCheck, ExternalLink, Send, ShieldAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ActivityTimeline } from '@/components/Trace';
-import { AllowanceNote, exhausted, useAllowance } from '@/components/Allowance';
+import { AllowanceNote, aiLive, exhausted, useAllowance } from '@/components/Allowance';
+import { DEMO, demoLabel, demoReady } from '@/lib/demo';
 import { Button, InfoNote, PageHeader, Panel, Select } from '@/components/ui';
 import { ApiError, api, type CopilotResponse } from '@/lib/api';
 import { CATEGORY } from '@/lib/format';
@@ -12,6 +13,7 @@ interface Turn {
   q: string;
   a?: CopilotResponse;
   error?: string;
+  demo?: boolean;
 }
 
 const SUGGESTED = [
@@ -47,8 +49,17 @@ export default function Copilot() {
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
+  const live = aiLive(allowance);
+  function showDemo(question: string) {
+    const d = DEMO.copilot.find((x) => x.question === question);
+    if (!d) return;
+    setTurns((t) => [...t, { q: question, a: d, demo: true }]);
+    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }
+
   async function ask(question: string) {
     if (!question.trim() || busy) return;
+    if (!live) return showDemo(question);
     const sys = systems.find((s) => s.id === ctxId);
     const ctx = sys ? { systemName: sys.name, category: CATEGORY[effectiveCategory(sys)].label, purpose: sys.facts.intendedPurpose, obligations: sys.result.obligations.map((o) => o.title) } : null;
     setTurns((t) => [...t, { q: question }]);
@@ -70,10 +81,11 @@ export default function Copilot() {
       <PageHeader title="Copilot" description="Ask about the AI Act or about one of your systems. Answers are grounded in retrieved regulation text, and every quotation is checked word for word before you see it." />
       <div className="grid xl:grid-cols-[1fr_320px] gap-5 items-start">
         <div className="flex flex-col gap-4 min-w-0">
-          {!turns.length && (
-            <Panel title="Suggested questions">
+          {(!turns.length || (!live && allowance)) && (
+            <Panel title={live || !allowance ? 'Suggested questions' : 'Demonstration questions'}>
+              {!live && allowance && <p className="text-[13.5px] text-ink-2 mb-3">{demoReady ? 'Pick a question to see a real answer recorded from the live Copilot, with its verified citations.' : 'Demonstration answers are being prepared.'}</p>}
               <div className="grid sm:grid-cols-2 gap-2">
-                {SUGGESTED.map((s) => (
+                {(live || !allowance ? SUGGESTED : DEMO.copilot.map((d) => d.question)).map((s) => (
                   <button key={s} onClick={() => ask(s)} className="text-left text-[14px] px-3 py-2.5 rounded-[var(--radius-control)] border border-line hover:border-brand bg-surface">{s}</button>
                 ))}
               </div>
@@ -84,6 +96,7 @@ export default function Copilot() {
               <div className="self-end max-w-[85%] bg-brand text-white px-4 py-2.5 rounded-2xl rounded-br-md text-[15px]">{t.q}</div>
               {t.a ? (
                 <div className="panel p-5">
+                  {t.demo && <div className="mb-3"><InfoNote>{demoLabel()}</InfoNote></div>}
                   {!t.a.answerable && <div className="mb-3"><InfoNote>Not answerable from the knowledge base, so no answer was invented.</InfoNote></div>}
                   <Md text={t.a.answer} />
                   {t.a.citations.length > 0 && (
@@ -102,7 +115,7 @@ export default function Copilot() {
                     </div>
                   )}
                   {t.a.rejected > 0 && <p className="text-[12.5px] text-muted mt-3 inline-flex items-center gap-1"><ShieldAlert className="size-3.5" />{t.a.rejected} citation{t.a.rejected > 1 ? 's' : ''} could not be verified against the text and {t.a.rejected > 1 ? 'were' : 'was'} removed.</p>}
-                  {t.a.followUps && t.a.followUps.length > 0 && (
+                  {!t.demo && t.a.followUps && t.a.followUps.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-4">
                       {t.a.followUps.map((f) => <button key={f} onClick={() => ask(f)} className="text-[13px] px-3 py-1.5 rounded-full border border-line-strong hover:border-brand">{f}</button>)}
                     </div>
@@ -118,7 +131,7 @@ export default function Copilot() {
           ))}
           <div ref={endRef} />
           <form data-tour="copilot" onSubmit={(e) => { e.preventDefault(); ask(q); }} className="panel p-3 flex gap-2 sticky bottom-3">
-            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={800} placeholder="Ask about obligations, deadlines or a specific article…" className="flex-1 h-10 px-3 text-[15px] bg-transparent focus:outline-none" aria-label="Question" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={800} disabled={!live} placeholder={live ? 'Ask about obligations, deadlines or a specific article…' : 'Live questions are off on this public demo'} className="flex-1 h-10 px-3 text-[15px] bg-transparent focus:outline-none" aria-label="Question" />
             <Button variant="primary" type="submit" loading={busy} disabled={q.trim().length < 5 || exhausted(allowance, 'copilot')} icon={<Send className="size-4" />}>Ask</Button>
           </form>
           <AllowanceNote kind="copilot" className="px-1 -mt-2" />

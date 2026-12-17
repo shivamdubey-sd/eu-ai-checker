@@ -13,6 +13,7 @@ export default function Admin() {
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [hours, setHours] = useState('24');
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -51,6 +52,33 @@ export default function Admin() {
           </form>
         )}
       </Panel>
+      {allowance?.admin && (
+        <Panel title="Public live AI" className="max-w-xl mt-5">
+          <p className="text-[14px] text-ink-2">
+            Off by default, so the public demo costs nothing to run: visitors see sample data, the rule engine and pre-generated AI demonstrations. When on, each visitor gets 1 live assessment, 3 Copilot questions and 1 AI change explanation per 24 hours, under the global daily cap. It switches itself off at the end of the period.
+          </p>
+          <p className="text-[14px] font-semibold mt-3" role="status">
+            {allowance.publicAi.enabled ? `On until ${new Date(allowance.publicAi.until!).toLocaleString()}` : 'Off'}
+          </p>
+          <div className="flex flex-wrap items-end gap-2 mt-3">
+            {allowance.publicAi.enabled ? (
+              <Button loading={busy} onClick={async () => { setBusy(true); await api.setPublicAi(false, 1).finally(() => setBusy(false)); }}>Turn off now</Button>
+            ) : (
+              <>
+                <Field label="For">
+                  <select className={`${inputCls} w-40`} value={hours} onChange={(e) => setHours(e.target.value)}>
+                    <option value="1">1 hour</option>
+                    <option value="24">24 hours</option>
+                    <option value="72">3 days</option>
+                    <option value="168">7 days</option>
+                  </select>
+                </Field>
+                <Button variant="primary" loading={busy} onClick={async () => { setBusy(true); await api.setPublicAi(true, Number(hours)).finally(() => setBusy(false)); }}>Turn on</Button>
+              </>
+            )}
+          </div>
+        </Panel>
+      )}
     </AppShell>
   );
 }
