@@ -114,7 +114,37 @@ export function parseConsolidated(html, { sourceUrl, version }) {
     }
     flush();
   }
-  return out;
+  return labelAnnexSections(out);
+}
+
+/** Some annexes (Annex VIII) restart point numbering in Sections A, B and C. Without the section
+ *  letter their chunk ids collide. Where numbering restarts, prefix points with the section letter:
+ *  anx_VIII#1 -> anx_VIII#A1, labelled "Annex VIII, Section A, point 1". */
+export function labelAnnexSections(chunks) {
+  const byAnnex = new Map();
+  for (const c of chunks) if (c.kind === 'annex') (byAnnex.get(c.provision_id) ?? byAnnex.set(c.provision_id, []).get(c.provision_id)).push(c);
+  for (const list of byAnnex.values()) {
+    list.sort((a, b) => a.ord - b.ord);
+    const nums = list.map((c) => parseInt(c.paragraph ?? '', 10));
+    let restarts = false;
+    for (let i = 1, prev = nums[0]; i < nums.length; i++) {
+      if (!Number.isNaN(nums[i]) && !Number.isNaN(prev) && nums[i] < prev) restarts = true;
+      if (!Number.isNaN(nums[i])) prev = nums[i];
+    }
+    if (!restarts) continue;
+    let section = 0;
+    let prev = 0;
+    for (const c of list) {
+      const n = parseInt(c.paragraph ?? '', 10);
+      if (Number.isNaN(n) || /^[A-Z]/.test(c.paragraph)) continue;
+      if (n < prev) section++;
+      prev = n;
+      const letter = String.fromCharCode(65 + section);
+      c.paragraph = `${letter}${c.paragraph}`;
+      c.chunk_id = `${c.provision_id}#${c.paragraph}`;
+    }
+  }
+  return chunks;
 }
 
 export function parseRecitals(html, { sourceUrl, version }) {

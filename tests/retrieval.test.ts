@@ -40,6 +40,10 @@ describe.skipIf(!hasKb)('retrieval quality (keyword BM25, real corpus)', () => {
   const { chunks } = JSON.parse(fs.readFileSync('kb/corpus.json', 'utf8')) as { chunks: Chunk[] };
   const index = new Bm25(chunks);
   const out: Record<string, unknown> = {};
+  it('every chunk id is unique (D1 primary key; citations resolve to one passage)', () => {
+    const ids = chunks.map((c) => c.chunk_id);
+    expect(ids.length - new Set(ids).size).toBe(0);
+  });
   for (const split of ['dev', 'heldout'] as const) {
     it(`${split}: every query returns results`, () => {
       for (const item of sets[split]) expect(index.search(item.q, 10).length).toBeGreaterThan(0);

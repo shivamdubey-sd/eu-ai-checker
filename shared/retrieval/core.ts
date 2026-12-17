@@ -22,7 +22,11 @@ export function provisionToChunkPrefix(id: string): string {
 
 export function label(c: Pick<Chunk, 'kind' | 'number' | 'paragraph'>): string {
   if (c.kind === 'recital') return `Recital ${c.number}`;
-  if (c.kind === 'annex') return `Annex ${c.number}${c.paragraph ? `, point ${c.paragraph.split('-')[0]}` : ''}`;
+  if (c.kind === 'annex') {
+    const point = c.paragraph?.split('-')[0];
+    const sec = point?.match(/^([A-Z])(\d+)$/);
+    return `Annex ${c.number}${sec ? `, Section ${sec[1]}, point ${sec[2]}` : point ? `, point ${point}` : ''}`;
+  }
   return `Article ${c.number}${c.paragraph ? `(${c.paragraph.split('-')[0]})` : ''}`;
 }
 
