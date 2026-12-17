@@ -35,10 +35,18 @@ The Vercel API function reads `deploy/status.json`. When it reports a healthy Wo
 
 | Control | Default |
 |---|---|
-| Global model calls per day | 600 (`DAILY_LLM_CAP`) |
-| Assessment calls per IP per day | 25 |
-| Copilot calls per IP per day | 40 |
+| Live AI assessments per visitor per 24 hours | 1 (one extraction plus one analysis of that draft, via a signed ticket) |
+| Copilot questions per visitor per 24 hours | 3 |
+| AI what-if explanations per visitor per 24 hours | 1 |
+| Global public model calls per UTC day | 300 (`DAILY_LLM_CAP`) |
+| Administrator model calls per UTC day | 150 (`ADMIN_DAILY_LLM_CAP`), separate pool |
 | Extraction cache | 30 days |
-| Copilot cache | 7 days |
+| Copilot and what-if cache | 7 days |
+
+A visitor is identified by a salted hash of the IP address and a signed first-party cookie; an allowance is refused if either has used it, and failed AI calls do not use it. Samples, the deterministic simulator, the regulation explorer and PDF/CSV reports make no AI calls and are unlimited.
+
+**How enforceable each limit is.** On Cloudflare (D1) the visitor and global limits are shared by every request. On the Vercel fallback they are kept in memory per function instance, backed by a signed cookie ledger, so a determined user who clears cookies and lands on a fresh instance could get more; the global cap is likewise per instance there. The hard backstop on spend is a monthly limit on the Anthropic API key, set in the Anthropic Console (Settings > Limits).
+
+**Administrator access.** Set the `ADMIN_PASSPHRASE` GitHub secret (copied to the Worker on deploy; add the same value as a Vercel environment variable if you need it on the fallback). Unlock on the Settings page; it lasts 30 days in that browser, allows 5 attempts per IP per day, and uses the separate administrator pool.
 
 Hosting stays within the free tiers of Vercel Hobby and Cloudflare Workers Free (100k requests/day, D1 5 GB, Vectorize 5M stored dimensions, Workers AI 10k neurons/day, Turnstile free).
