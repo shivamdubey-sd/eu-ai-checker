@@ -28,6 +28,11 @@ const TITLES: [RegExp, string][] = [
   [/^\/app\/simulator/, 'What-if simulator | Proviso – AI Compliance Checker'],
   [/^\/app\/copilot/, 'Copilot | Proviso – AI Compliance Checker'],
   [/^\/app\/regulation/, 'Regulation explorer | Proviso – AI Compliance Checker'],
+  [/^\/app\/actions/, 'Action centre | Proviso – AI Compliance Checker'],
+  [/^\/app\/risks/, 'Risk register | Proviso – AI Compliance Checker'],
+  [/^\/app\/updates/, 'Regulatory updates | Proviso – AI Compliance Checker'],
+  [/^\/app\/audit/, 'Audit trail | Proviso – AI Compliance Checker'],
+  [/^\/app\/settings/, 'Account and data | Proviso – AI Compliance Checker'],
   [/^\/app/, 'Overview | Proviso – AI Compliance Checker'],
 ];
 
