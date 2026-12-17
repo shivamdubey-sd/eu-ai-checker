@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-17T15:44:28.189Z",
-  "commit": "057c3715135effedef6769240950058c5449b654",
+  "updatedAt": "2026-12-17T15:53:45.522Z",
+  "commit": "779e9b820b0964b1e944153913383beae4a5de0c",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -25,12 +25,12 @@
       "├────────────────────────────────────┼──────────────────────────────────┤",
       "└────────────────────────────────────┴──────────────────────────────────┘",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-44-13_333.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-53-35_605.log\""
     ],
     "deploy": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
       "───────────────────────────────────────────────",
-      "Total Upload: 846.33 KiB / gzip: 168.83 KiB",
+      "Total Upload: 846.88 KiB / gzip: 169.01 KiB",
       "  Authentication error [code: 10000]",
       "Please ensure it has the correct permissions for this operation.",
       "Getting User settings...",
@@ -38,7 +38,7 @@
       "├────────────────────────────────────┼──────────────────────────────────┤",
       "└────────────────────────────────────┴──────────────────────────────────┘",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-44-16_515.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-53-37_557.log\""
     ],
     "migrations": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
@@ -51,7 +51,7 @@
       "├────────────────────────────────────┼──────────────────────────────────┤",
       "└────────────────────────────────────┴──────────────────────────────────┘",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-44-20_835.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-53-40_626.log\""
     ]
   }
 }
