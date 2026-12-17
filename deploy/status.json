@@ -1,12 +1,13 @@
 {
-  "updatedAt": "2026-12-13T13:52:21.854Z",
-  "commit": "100d1a7dd423b6a4def796ada35e8e092df206d7",
+  "updatedAt": "2026-12-17T15:38:11.497Z",
+  "commit": "1559e0383f49690f351e8039c31a676b5681c960",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
     "ANTHROPIC_API_KEY": false,
     "TURNSTILE_SECRET_KEY": false,
-    "N8N_WEBHOOK_URL": false
+    "N8N_WEBHOOK_URL": false,
+    "ADMIN_PASSPHRASE": false
   },
   "workerUrl": null,
   "health": null,
@@ -16,53 +17,41 @@
       " ⛅️ wrangler 4.173.1",
       "────────────────────",
       "🚧 Creating index: 'proviso-ai-act'",
-      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/[redacted-id]/vectorize/v2/indexes) failed.\u001b[0m",
       "  Authentication error [code: 10000]",
       "  To learn more about this error, visit: \u001b[4mhttps://developers.cloudflare.com/api/resources/vectorize/subresources/indexes/methods/create\u001b[0m",
       "Please ensure it has the correct permissions for this operation.",
       "Getting User settings...",
       "┌────────────────────────────────────┬──────────────────────────────────┐",
-      "│ Account Name                       │ Account ID                       │",
       "├────────────────────────────────────┼──────────────────────────────────┤",
-      "│ Shivamdubey961@gmail.com's Account │ [redacted-id] │",
       "└────────────────────────────────────┴──────────────────────────────────┘",
-      "🎢 Membership roles in \"Shivamdubey961@gmail.com's Account\": Contact account super admin to change your permissions.",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-13_13-52-10_659.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-37-54_279.log\""
     ],
     "deploy": [
-      " ⛅️ wrangler 4.173.1",
-      "────────────────────",
-      "Total Upload: 829.15 KiB / gzip: 164.33 KiB",
-      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/[redacted-id]/d1/database/proviso) failed.\u001b[0m",
+      " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
+      "───────────────────────────────────────────────",
+      "Total Upload: 846.03 KiB / gzip: 168.75 KiB",
       "  Authentication error [code: 10000]",
       "Please ensure it has the correct permissions for this operation.",
       "Getting User settings...",
       "┌────────────────────────────────────┬──────────────────────────────────┐",
-      "│ Account Name                       │ Account ID                       │",
       "├────────────────────────────────────┼──────────────────────────────────┤",
-      "│ Shivamdubey961@gmail.com's Account │ [redacted-id] │",
       "└────────────────────────────────────┴──────────────────────────────────┘",
-      "🎢 Membership roles in \"Shivamdubey961@gmail.com's Account\": Contact account super admin to change your permissions.",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-13_13-52-12_645.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-37-58_235.log\""
     ],
     "migrations": [
-      " ⛅️ wrangler 4.173.1",
-      "────────────────────",
+      " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
+      "───────────────────────────────────────────────",
       "Resource location: remote ",
-      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/[redacted-id]/d1/database/proviso) failed.\u001b[0m",
       "  Authentication error [code: 10000]",
       "Please ensure it has the correct permissions for this operation.",
       "Getting User settings...",
       "┌────────────────────────────────────┬──────────────────────────────────┐",
-      "│ Account Name                       │ Account ID                       │",
       "├────────────────────────────────────┼──────────────────────────────────┤",
-      "│ Shivamdubey961@gmail.com's Account │ [redacted-id] │",
       "└────────────────────────────────────┴──────────────────────────────────┘",
-      "🎢 Membership roles in \"Shivamdubey961@gmail.com's Account\": Contact account super admin to change your permissions.",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-13_13-52-15_376.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-38-03_179.log\""
     ]
   }
 }
