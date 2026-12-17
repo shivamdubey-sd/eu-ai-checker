@@ -1591,12 +1591,17 @@ async function handleCopilot(env2, p, body) {
   const q = screenUserText(String(body.question ?? "")).clean.slice(0, 800);
   if (q.trim().length < 5) throw new HttpError(400, "too_short", "Ask a question about the AI Act or your assessed system.");
   const ctx = body.context ? { systemName: String(body.context.systemName ?? "").slice(0, 80), category: String(body.context.category ?? "").slice(0, 40), purpose: String(body.context.purpose ?? "").slice(0, 300), obligations: (body.context.obligations ?? []).slice(0, 20).map((o) => String(o).slice(0, 80)) } : null;
-  const cacheKey = `c:v2:${await sha256Hex(JSON.stringify({ q: q.toLowerCase().trim(), ctx }))}`;
+  const cacheKey = `c:v3:${await sha256Hex(JSON.stringify({ q: q.toLowerCase().trim(), ctx }))}`;
   const cached = await p.cacheGet(cacheKey);
   if (cached) return { ...cached, cached: true };
   let t = Date.now();
   const retrievalQuery = ctx ? `${q} ${ctx.purpose}` : q;
-  const { chunks, methods } = await p.hybridSearch(retrievalQuery, 8);
+  const found = await p.hybridSearch(retrievalQuery, 8);
+  const anchors = anchorProvisions(q);
+  const anchored = anchors.length ? await p.chunksForProvisions(anchors, 2) : [];
+  const seen = /* @__PURE__ */ new Set();
+  const chunks = [...anchored, ...found.chunks].filter((c) => !seen.has(c.chunk_id) && seen.add(c.chunk_id)).slice(0, 10);
+  const methods = anchored.length ? ["provision anchors", ...found.methods] : found.methods;
   trace.push({ id: "retrieve", label: "Retrieve regulation text", kind: "retrieval", status: chunks.length ? "ok" : "warn", detail: chunks.length ? `${chunks.length} passages via ${methods.join(" + ")}.` : "No matching passages found.", ms: Date.now() - t, sources: chunks.map((c) => label(c)) });
   if (!chunks.length) {
     return { answer: "I could not find passages in the AI Act knowledge base that address this question, so I won\u2019t guess. Try rephrasing with specific terms, or browse the Regulation Explorer.", answerable: false, citations: [], rejected: 0, sources: [], trace };
@@ -1649,6 +1654,16 @@ ${formatExcerpts(chunks, 2e3)}`;
   };
   if (answerable) await p.cachePut(cacheKey, JSON.stringify(out), 60 * 60 * 24 * 7);
   return out;
+}
+function anchorProvisions(q) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const m of q.matchAll(/\bart(?:icle)?\.?\s*(\d{1,3}[a-z]?)\b/gi)) ids.add(`art_${m[1].toLowerCase()}`);
+  for (const m of q.matchAll(/\bannex\s+([ivxl]+)\b/gi)) ids.add(`anx_${m[1].toUpperCase()}`);
+  if (/\b(when|dates?|deadlines?|timeline|apply from|start(s|ing)? to apply|applicable from|in force|come into)\b/i.test(q)) {
+    ids.add("art_113");
+    if (/\b(existing|already|legacy|placed on the market before|before)\b/i.test(q)) ids.add("art_111");
+  }
+  return [...ids].slice(0, 4);
 }
 
 // worker/src/memory.ts
