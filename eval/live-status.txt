@@ -1,0 +1,1 @@
+ADMIN_PASSPHRASE secret is not set
