@@ -53,7 +53,7 @@ export async function handleExtract(env: Env, p: Platform, body: { description?:
       system: EXTRACT_SYSTEM,
       user: `<system_description>\n${clean}\n</system_description>`,
       tool: EXTRACT_TOOL,
-      maxTokens: 1800,
+      maxTokens: 4000,
     });
     raw = call.output;
     await p.cachePut(cacheKey, JSON.stringify(raw), 60 * 60 * 24 * 30);
@@ -91,7 +91,7 @@ export async function handleExtract(env: Env, p: Platform, body: { description?:
         system: QUESTIONS_SYSTEM,
         user: `<system_description>\n${clean.slice(0, 2500)}\n</system_description>\n\nQuestions to rewrite:\n${top.map((m) => `- path: ${m.path}\n  question: ${m.question}`).join('\n')}`,
         tool: QUESTIONS_TOOL,
-        maxTokens: 700,
+        maxTokens: 1500,
       });
       const byPath = new Map(call.output.questions.filter((q) => typeof q.question === 'string' && q.question.length < 300).map((q) => [q.path, q.question]));
       questions = top.map((m) => ({ ...m, generic: m.question, question: byPath.get(m.path) ?? m.question }));
@@ -144,7 +144,7 @@ export async function handleAnalyze(env: Env, p: Platform, body: { description?:
       system: ANALYZE_SYSTEM,
       user: attempt === 0 ? user : `${user}\n\nYour previous draft failed validation:\n- ${report!.issues.slice(0, 8).join('\n- ')}\nFix these issues. Use only obligation_id and chunk_id values provided above.`,
       tool: ANALYZE_TOOL,
-      maxTokens: 3500,
+      maxTokens: 6000,
     });
     totalCost += call.costUsd;
     trace.push({ id: `analyze_${attempt}`, label: attempt === 0 ? 'Draft analysis and remediation plan' : 'Regenerate after validation feedback', kind: 'llm', status: 'ok', detail: attempt === 0 ? 'Explanation, gaps, risks and remediation plan as structured output.' : 'Second and final attempt.', ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });

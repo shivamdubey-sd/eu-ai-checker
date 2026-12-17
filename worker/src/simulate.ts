@@ -67,7 +67,7 @@ export async function handleSimulate(env: Env, p: Platform, body: SimulateBody) 
     system: SIMULATE_SYSTEM,
     user,
     tool: SIMULATE_TOOL,
-    maxTokens: 900,
+    maxTokens: 2000,
   });
   trace.push({ id: 'explain', label: 'Explain the delta', kind: 'llm', status: 'ok', detail: 'Grounded explanation as structured output.', ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });
 

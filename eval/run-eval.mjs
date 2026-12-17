@@ -34,7 +34,11 @@ if (runs.length) {
 }
 out.integration ??= { total: 0, passed: 0, adversarialTotal: 0, adversarialPassed: 0 };
 const retr = read('build/retrieval.json');
-if (retr) out.retrieval = retr;
+if (retr) {
+  // Keep metrics only (misses and per-topic detail live in build/retrieval.json and docs/EVALUATION.md).
+  const slim = (x) => ({ queries: x.queries, recallAt1: x.recallAt1, recallAt5: x.recallAt5, mrr: x.mrr });
+  out.retrieval = Object.fromEntries(Object.entries(retr).map(([split, v]) => [split, { baseline: slim(v.baseline), improved: slim(v.improved) }]));
+}
 out.generatedAt = new Date().toISOString();
 fs.writeFileSync('src/data/eval-results.json', JSON.stringify(out, null, 2) + '\n');
 console.log(`Rules ${out.rules.passed}/${out.rules.total}, unit ${out.unitTests.passed}/${out.unitTests.total}, integration ${out.integration.passed}/${out.integration.total}`);

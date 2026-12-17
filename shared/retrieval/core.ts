@@ -64,8 +64,11 @@ export class Bm25 {
     });
     this.avg = this.docs.reduce((a, d) => a + d.len, 0) / Math.max(1, this.docs.length);
   }
-  search(q: string, k: number): Chunk[] {
-    const terms = [...new Set(tokenize(expandQuery(q)))];
+  /** `expand` (legal synonyms) and `diversify` (max 2 passages per provision) are on by default;
+   *  turning both off reproduces the original baseline used in the evaluation. */
+  search(q: string, k: number, opts: { expand?: boolean; diversify?: boolean } = {}): Chunk[] {
+    const { expand = true, diversify = true } = opts;
+    const terms = [...new Set(tokenize(expand ? expandQuery(q) : q))];
     const N = this.docs.length;
     const scored = this.docs.map((d) => {
       let s = 0;
@@ -83,7 +86,7 @@ export class Bm25 {
     const out: Chunk[] = [];
     for (const x of scored.filter((y) => y.s > 0).sort((a, b) => b.s - a.s)) {
       const n = per.get(x.c.provision_id) ?? 0;
-      if (n >= 2) continue;
+      if (diversify && n >= 2) continue;
       per.set(x.c.provision_id, n + 1);
       out.push(x.c);
       if (out.length >= k) break;

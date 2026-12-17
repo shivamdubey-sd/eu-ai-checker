@@ -92,6 +92,10 @@ http.createServer((req, res) => {
     attempts.set(key, attempt + 1);
     const input = tool === 'record_facts' ? extract(user) : tool === 'write_assessment' ? analyze(user, user.includes('previous draft failed validation') ? 1 : 0) : tool === 'answer' ? answer(user) : tool === 'explain_change' ? explainChange(user) : { questions: [{ path: 'role', question: 'Did your team build TalentRank or buy it?' }] };
     res.writeHead(200, { 'content-type': 'application/json' });
+    // Adversarial: the first extraction is cut off at the token limit, as a reasoning model can be.
+    if (MODE === 'bad' && tool === 'record_facts' && attempt === 0) {
+      return res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(input).slice(0, 200) }], stop_reason: 'max_tokens', usage: { input_tokens: 1200, output_tokens: b.max_tokens, cache_read_input_tokens: 0 } }));
+    }
     res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(input) }], usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 800 } }));
   });
 }).listen(8788, () => console.log('mock anthropic on 8788 mode', MODE));

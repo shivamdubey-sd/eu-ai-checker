@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T15:36:50.296Z",
+  "generatedAt": "2026-12-17T15:43:31.380Z",
   "rules": {
     "total": 30,
     "passed": 30,
@@ -115,8 +115,8 @@
     }
   },
   "unitTests": {
-    "total": 71,
-    "passed": 71
+    "total": 45,
+    "passed": 45
   },
   "integration": {
     "total": 80,
@@ -132,8 +132,33 @@
     "notes": "Inputs: CV ranking, consumer credit, a CT-scan medical device, a retail chatbot (clean and with an injection attempt), social scoring, streaming recommendations and the one-line input “grant management platform”, which correctly returned follow-up questions instead of a classification. Run against the production endpoint during the P0 fix."
   },
   "retrieval": {
-    "queries": 30,
-    "recallAt5": 93,
-    "mrr": 0.81
+    "dev": {
+      "baseline": {
+        "queries": 30,
+        "recallAt1": 63,
+        "recallAt5": 90,
+        "mrr": 0.77
+      },
+      "improved": {
+        "queries": 30,
+        "recallAt1": 70,
+        "recallAt5": 93,
+        "mrr": 0.81
+      }
+    },
+    "heldout": {
+      "baseline": {
+        "queries": 84,
+        "recallAt1": 62,
+        "recallAt5": 92,
+        "mrr": 0.74
+      },
+      "improved": {
+        "queries": 84,
+        "recallAt1": 61,
+        "recallAt5": 93,
+        "mrr": 0.74
+      }
+    }
   }
 }

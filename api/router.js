@@ -1026,6 +1026,7 @@ async function callTool(env2, opts) {
   };
   const base = env2.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com";
   let lastErr = "";
+  let grown = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const t0 = Date.now();
     const ctrl = new AbortController();
@@ -1060,7 +1061,14 @@ async function callTool(env2, opts) {
       try {
         parsed = JSON.parse(text);
       } catch {
-        console.error("structured output parse failed", data.stop_reason, text.length);
+        console.error("structured output parse failed", body.model, data.stop_reason, text.length);
+        if (!grown) {
+          grown = true;
+          body.max_tokens = Math.min(Number(body.max_tokens) * 2, 8e3);
+          if (data.stop_reason !== "max_tokens" && FALLBACK[body.model]) body.model = FALLBACK[body.model];
+          attempt--;
+          continue;
+        }
         throw new HttpError(502, "ai_bad_output", "The AI response was incomplete. Try again.");
       }
       const u = data.usage;
@@ -1341,8 +1349,11 @@ var Bm25 = class {
   docs;
   df = /* @__PURE__ */ new Map();
   avg;
-  search(q, k) {
-    const terms = [...new Set(tokenize(expandQuery(q)))];
+  /** `expand` (legal synonyms) and `diversify` (max 2 passages per provision) are on by default;
+   *  turning both off reproduces the original baseline used in the evaluation. */
+  search(q, k, opts = {}) {
+    const { expand = true, diversify = true } = opts;
+    const terms = [...new Set(tokenize(expand ? expandQuery(q) : q))];
     const N = this.docs.length;
     const scored = this.docs.map((d) => {
       let s = 0;
@@ -1358,7 +1369,7 @@ var Bm25 = class {
     const out = [];
     for (const x of scored.filter((y) => y.s > 0).sort((a, b) => b.s - a.s)) {
       const n = per.get(x.c.provision_id) ?? 0;
-      if (n >= 2) continue;
+      if (diversify && n >= 2) continue;
       per.set(x.c.provision_id, n + 1);
       out.push(x.c);
       if (out.length >= k) break;
@@ -1415,7 +1426,7 @@ async function handleExtract(env2, p, body) {
 ${clean}
 </system_description>`,
       tool: EXTRACT_TOOL,
-      maxTokens: 1800
+      maxTokens: 4e3
     });
     raw = call.output;
     await p.cachePut(cacheKey, JSON.stringify(raw), 60 * 60 * 24 * 30);
@@ -1453,7 +1464,7 @@ Questions to rewrite:
 ${top.map((m) => `- path: ${m.path}
   question: ${m.question}`).join("\n")}`,
         tool: QUESTIONS_TOOL,
-        maxTokens: 700
+        maxTokens: 1500
       });
       const byPath = new Map(call.output.questions.filter((q) => typeof q.question === "string" && q.question.length < 300).map((q) => [q.path, q.question]));
       questions = top.map((m) => ({ ...m, generic: m.question, question: byPath.get(m.path) ?? m.question }));
@@ -1509,7 +1520,7 @@ Your previous draft failed validation:
 - ${report.issues.slice(0, 8).join("\n- ")}
 Fix these issues. Use only obligation_id and chunk_id values provided above.`,
       tool: ANALYZE_TOOL,
-      maxTokens: 3500
+      maxTokens: 6e3
     });
     totalCost += call.costUsd;
     trace.push({ id: `analyze_${attempt}`, label: attempt === 0 ? "Draft analysis and remediation plan" : "Regenerate after validation feedback", kind: "llm", status: "ok", detail: attempt === 0 ? "Explanation, gaps, risks and remediation plan as structured output." : "Second and final attempt.", ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });
@@ -1585,7 +1596,7 @@ ${formatExcerpts(chunks, 2e3)}`;
     system: COPILOT_SYSTEM,
     user,
     tool: COPILOT_TOOL,
-    maxTokens: 900
+    maxTokens: 2e3
   });
   trace.push({ id: "answer", label: "Draft grounded answer", kind: "llm", status: "ok", detail: "Answer with quoted citations as structured output.", ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });
   t = Date.now();
@@ -1736,7 +1747,7 @@ ${formatExcerpts(chunks, 1600)}`;
     system: SIMULATE_SYSTEM,
     user,
     tool: SIMULATE_TOOL,
-    maxTokens: 900
+    maxTokens: 2e3
   });
   trace.push({ id: "explain", label: "Explain the delta", kind: "llm", status: "ok", detail: "Grounded explanation as structured output.", ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });
   t = Date.now();

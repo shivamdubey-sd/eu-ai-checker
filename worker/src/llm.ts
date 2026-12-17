@@ -61,6 +61,7 @@ export async function callTool<T>(
   };
   const base = env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com';
   let lastErr = '';
+  let grown = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const t0 = Date.now();
     const ctrl = new AbortController();
@@ -99,7 +100,15 @@ export async function callTool<T>(
       try {
         parsed = JSON.parse(text) as T;
       } catch {
-        console.error('structured output parse failed', data.stop_reason, text.length);
+        console.error('structured output parse failed', body.model, data.stop_reason, text.length);
+        // Truncated (the token budget also covers any model reasoning): retry once with a larger budget.
+        if (!grown) {
+          grown = true;
+          body.max_tokens = Math.min(Number(body.max_tokens) * 2, 8000);
+          if (data.stop_reason !== 'max_tokens' && FALLBACK[body.model as string]) body.model = FALLBACK[body.model as string];
+          attempt--;
+          continue;
+        }
         throw new HttpError(502, 'ai_bad_output', 'The AI response was incomplete. Try again.');
       }
       const u = data.usage;

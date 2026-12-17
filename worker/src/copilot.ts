@@ -40,7 +40,7 @@ export async function handleCopilot(env: Env, p: Platform, body: CopilotBody) {
     system: COPILOT_SYSTEM,
     user,
     tool: COPILOT_TOOL,
-    maxTokens: 900,
+    maxTokens: 2000,
   });
   trace.push({ id: 'answer', label: 'Draft grounded answer', kind: 'llm', status: 'ok', detail: 'Answer with quoted citations as structured output.', ms: call.latencyMs, model: call.model, tokens: call.usage, costUsd: call.costUsd });
 
