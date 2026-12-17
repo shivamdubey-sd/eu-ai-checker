@@ -1,1 +1,51 @@
-ADMIN_PASSPHRASE secret is not set
+Demo content generated: $0.3985 using claude-haiku-5-5, claude-sonnet-5-5
+{
+  "date": "2026-12-17",
+  "endpoint": "https://eu-ai-checker.vercel.app",
+  "platform": "unknown",
+  "classification": {
+    "cases": 28,
+    "errors": 0,
+    "correct": 23,
+    "deferred": 1,
+    "flagged": 4,
+    "unsafe": 0,
+    "accuracyPct": 82.1,
+    "unsafePct": 0
+  },
+  "extraction": {
+    "factsCompared": 107,
+    "factAgreementPct": 85,
+    "evidenceQuotes": 121,
+    "evidenceHallucinationPct": 8.3
+  },
+  "analysis": {
+    "cases": 6,
+    "errors": 0,
+    "firstDraftValidPct": 100,
+    "finalIssues": 0,
+    "contradictionsReachingUser": 0,
+    "citationsRemoved": 0,
+    "groundedPointsPct": 100
+  },
+  "copilot": {
+    "questions": 10,
+    "errors": 0,
+    "answerablePct": 80,
+    "citationAccuracyPct": 100,
+    "citationRelevancePct": 90
+  },
+  "latencyMs": {
+    "extractP50": 7233,
+    "extractP95": 14841,
+    "analyzeP50": 19178,
+    "analyzeP95": 30677,
+    "copilotP50": 8301
+  },
+  "costUsd": {
+    "total": 0.3912,
+    "perExtraction": 0.0009,
+    "perAnalysis": 0.0357,
+    "perCopilotAnswer": 0.0151
+  }
+}

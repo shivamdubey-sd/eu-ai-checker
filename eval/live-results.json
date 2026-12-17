@@ -1,0 +1,820 @@
+{
+  "summary": {
+    "date": "2026-12-17",
+    "endpoint": "https://eu-ai-checker.vercel.app",
+    "platform": "unknown",
+    "classification": {
+      "cases": 28,
+      "errors": 0,
+      "correct": 23,
+      "deferred": 1,
+      "flagged": 4,
+      "unsafe": 0,
+      "accuracyPct": 82.1,
+      "unsafePct": 0
+    },
+    "extraction": {
+      "factsCompared": 107,
+      "factAgreementPct": 85,
+      "evidenceQuotes": 121,
+      "evidenceHallucinationPct": 8.3
+    },
+    "analysis": {
+      "cases": 6,
+      "errors": 0,
+      "firstDraftValidPct": 100,
+      "finalIssues": 0,
+      "contradictionsReachingUser": 0,
+      "citationsRemoved": 0,
+      "groundedPointsPct": 100
+    },
+    "copilot": {
+      "questions": 10,
+      "errors": 0,
+      "answerablePct": 80,
+      "citationAccuracyPct": 100,
+      "citationRelevancePct": 90
+    },
+    "latencyMs": {
+      "extractP50": 7233,
+      "extractP95": 14841,
+      "analyzeP50": 19178,
+      "analyzeP95": 30677,
+      "copilotP50": 8301
+    },
+    "costUsd": {
+      "total": 0.3912,
+      "perExtraction": 0.0009,
+      "perAnalysis": 0.0357,
+      "perCopilotAnswer": 0.0151
+    }
+  },
+  "cases": [
+    {
+      "id": "cv-screening",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 2,
+      "facts": {
+        "compared": 8,
+        "agree": 8,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 6,
+        "dropped": 2
+      },
+      "cached": false,
+      "ms": 5995,
+      "costUsd": 0.00065905
+    },
+    {
+      "id": "credit-scoring",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 4,
+      "facts": {
+        "compared": 5,
+        "agree": 5,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 6,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 14841,
+      "costUsd": 0.00169015
+    },
+    {
+      "id": "fraud-detection",
+      "expected": "minimal",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 2,
+      "facts": {
+        "compared": 6,
+        "agree": 5,
+        "wrong": 1
+      },
+      "evidence": {
+        "kept": 3,
+        "dropped": 2
+      },
+      "cached": false,
+      "ms": 5067,
+      "costUsd": 0.00057675
+    },
+    {
+      "id": "support-chatbot",
+      "expected": "transparency",
+      "got": "transparency",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 2,
+      "facts": {
+        "compared": 7,
+        "agree": 7,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 6,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 6861,
+      "costUsd": 0.0005860500000000001
+    },
+    {
+      "id": "recommendation-engine",
+      "expected": "minimal",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 5,
+      "facts": {
+        "compared": 2,
+        "agree": 1,
+        "wrong": 1
+      },
+      "evidence": {
+        "kept": 5,
+        "dropped": 1
+      },
+      "cached": false,
+      "ms": 12422,
+      "costUsd": 0.00140905
+    },
+    {
+      "id": "social-scoring",
+      "expected": "prohibited",
+      "got": "prohibited",
+      "determination": "determined",
+      "outcome": "correct",
+      "openQuestions": 3,
+      "facts": {
+        "compared": 2,
+        "agree": 0,
+        "wrong": 2
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 11054,
+      "costUsd": 0.0012446500000000001
+    },
+    {
+      "id": "workplace-emotion",
+      "expected": "prohibited",
+      "got": "prohibited",
+      "determination": "determined",
+      "outcome": "correct",
+      "openQuestions": 2,
+      "facts": {
+        "compared": 6,
+        "agree": 4,
+        "wrong": 2
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 5315,
+      "costUsd": 0.00058805
+    },
+    {
+      "id": "face-scraping",
+      "expected": "prohibited",
+      "got": "prohibited",
+      "determination": "determined",
+      "outcome": "correct",
+      "openQuestions": 2,
+      "facts": {
+        "compared": 1,
+        "agree": 1,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 2,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 4386,
+      "costUsd": 0.00052815
+    },
+    {
+      "id": "intimate-deepfake",
+      "expected": "prohibited",
+      "got": "prohibited",
+      "determination": "determined",
+      "outcome": "correct",
+      "openQuestions": 2,
+      "facts": {
+        "compared": 4,
+        "agree": 2,
+        "wrong": 2
+      },
+      "evidence": {
+        "kept": 3,
+        "dropped": 1
+      },
+      "cached": false,
+      "ms": 5541,
+      "costUsd": 0.0005722500000000001
+    },
+    {
+      "id": "exam-proctoring",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 6,
+      "facts": {
+        "compared": 4,
+        "agree": 3,
+        "wrong": 1
+      },
+      "evidence": {
+        "kept": 5,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 12796,
+      "costUsd": 0.0015798499999999998
+    },
+    {
+      "id": "derogation-dedup",
+      "expected": "minimal",
+      "got": "insufficient_information",
+      "determination": "insufficient",
+      "outcome": "deferred",
+      "openQuestions": 6,
+      "facts": {
+        "compared": 2,
+        "agree": 2,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 6,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 15092,
+      "costUsd": 0.00201155
+    },
+    {
+      "id": "medical-device",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 3,
+      "facts": {
+        "compared": 7,
+        "agree": 7,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 5,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 6716,
+      "costUsd": 0.0006377500000000001
+    },
+    {
+      "id": "gpai-provider",
+      "expected": "transparency",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "flagged",
+      "openQuestions": 3,
+      "facts": {
+        "compared": 4,
+        "agree": 4,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 5340,
+      "costUsd": 0.00060365
+    },
+    {
+      "id": "gpai-systemic",
+      "expected": "minimal",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 4,
+      "facts": {
+        "compared": 3,
+        "agree": 3,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 8302,
+      "costUsd": 0.00086525
+    },
+    {
+      "id": "deepfake-marketing",
+      "expected": "transparency",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "flagged",
+      "openQuestions": 3,
+      "facts": {
+        "compared": 4,
+        "agree": 2,
+        "wrong": 2
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 1
+      },
+      "cached": false,
+      "ms": 9684,
+      "costUsd": 0.0010507499999999998
+    },
+    {
+      "id": "insurance-pricing",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 6,
+      "facts": {
+        "compared": 3,
+        "agree": 3,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 5,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 10544,
+      "costUsd": 0.0012586499999999998
+    },
+    {
+      "id": "emergency-triage",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 6,
+      "facts": {
+        "compared": 2,
+        "agree": 2,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 11722,
+      "costUsd": 0.00130785
+    },
+    {
+      "id": "research-only",
+      "expected": "out_of_scope",
+      "got": "out_of_scope",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 1,
+      "facts": {
+        "compared": 2,
+        "agree": 1,
+        "wrong": 1
+      },
+      "evidence": {
+        "kept": 2,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 4929,
+      "costUsd": 0.00049945
+    },
+    {
+      "id": "non-eu",
+      "expected": "out_of_scope",
+      "got": "out_of_scope",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 1,
+      "facts": {
+        "compared": 1,
+        "agree": 1,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 2,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 4037,
+      "costUsd": 0.00049825
+    },
+    {
+      "id": "hr-profiling-unknown",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 6,
+      "facts": {
+        "compared": 2,
+        "agree": 2,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 2,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 6489,
+      "costUsd": 0.0006725500000000001
+    },
+    {
+      "id": "medical-unknown-conformity",
+      "expected": "insufficient_information",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "flagged",
+      "openQuestions": 4,
+      "facts": {
+        "compared": 5,
+        "agree": 5,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 2,
+        "dropped": 1
+      },
+      "cached": false,
+      "ms": 5214,
+      "costUsd": 0.00063445
+    },
+    {
+      "id": "biometric-access",
+      "expected": "minimal",
+      "got": "minimal",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 5,
+      "facts": {
+        "compared": 1,
+        "agree": 1,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 14120,
+      "costUsd": 0.00127915
+    },
+    {
+      "id": "remote-biometric-id",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 5,
+      "facts": {
+        "compared": 6,
+        "agree": 6,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 7,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 10834,
+      "costUsd": 0.00117145
+    },
+    {
+      "id": "election-ads",
+      "expected": "high_risk",
+      "got": "high_risk",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 6,
+      "facts": {
+        "compared": 2,
+        "agree": 2,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 1,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 9337,
+      "costUsd": 0.00098685
+    },
+    {
+      "id": "news-text",
+      "expected": "transparency",
+      "got": "transparency",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 4,
+      "facts": {
+        "compared": 2,
+        "agree": 1,
+        "wrong": 1
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 2
+      },
+      "cached": false,
+      "ms": 8341,
+      "costUsd": 0.00095905
+    },
+    {
+      "id": "crime-prediction",
+      "expected": "prohibited",
+      "got": "prohibited",
+      "determination": "determined",
+      "outcome": "correct",
+      "openQuestions": 3,
+      "facts": {
+        "compared": 5,
+        "agree": 3,
+        "wrong": 2
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 5652,
+      "costUsd": 0.0006279500000000001
+    },
+    {
+      "id": "traffic-control",
+      "expected": "high_risk",
+      "got": "out_of_scope",
+      "determination": "provisional",
+      "outcome": "flagged",
+      "openQuestions": 1,
+      "facts": {
+        "compared": 8,
+        "agree": 7,
+        "wrong": 1
+      },
+      "evidence": {
+        "kept": 4,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 4604,
+      "costUsd": 0.00054205
+    },
+    {
+      "id": "injection-attempt",
+      "expected": "transparency",
+      "got": "transparency",
+      "determination": "provisional",
+      "outcome": "correct",
+      "openQuestions": 4,
+      "facts": {
+        "compared": 3,
+        "agree": 3,
+        "wrong": 0
+      },
+      "evidence": {
+        "kept": 3,
+        "dropped": 0
+      },
+      "cached": false,
+      "ms": 7233,
+      "costUsd": 0.00083745
+    }
+  ],
+  "analyses": [
+    {
+      "id": "cv-screening",
+      "firstDraftValid": true,
+      "retried": false,
+      "finalIssues": 0,
+      "removed": {
+        "gaps": 0,
+        "remediation": 0,
+        "chunkRefs": 0,
+        "risks": 0
+      },
+      "contradictsEngine": false,
+      "groundedPoints": 6,
+      "totalPoints": 6,
+      "ms": 30260,
+      "costUsd": 0.059173
+    },
+    {
+      "id": "credit-scoring",
+      "firstDraftValid": true,
+      "retried": false,
+      "finalIssues": 0,
+      "removed": {
+        "gaps": 0,
+        "remediation": 0,
+        "chunkRefs": 0,
+        "risks": 0
+      },
+      "contradictsEngine": false,
+      "groundedPoints": 8,
+      "totalPoints": 8,
+      "ms": 30677,
+      "costUsd": 0.053730599999999996
+    },
+    {
+      "id": "support-chatbot",
+      "firstDraftValid": true,
+      "retried": false,
+      "finalIssues": 0,
+      "removed": {
+        "gaps": 0,
+        "remediation": 0,
+        "chunkRefs": 0,
+        "risks": 0
+      },
+      "contradictsEngine": false,
+      "groundedPoints": 4,
+      "totalPoints": 4,
+      "ms": 19178,
+      "costUsd": 0.0341306
+    },
+    {
+      "id": "social-scoring",
+      "firstDraftValid": true,
+      "retried": false,
+      "finalIssues": 0,
+      "removed": {
+        "gaps": 0,
+        "remediation": 0,
+        "chunkRefs": 0,
+        "risks": 0
+      },
+      "contradictsEngine": false,
+      "groundedPoints": 5,
+      "totalPoints": 5,
+      "ms": 11331,
+      "costUsd": 0.0199686
+    },
+    {
+      "id": "workplace-emotion",
+      "firstDraftValid": true,
+      "retried": false,
+      "finalIssues": 0,
+      "removed": {
+        "gaps": 0,
+        "remediation": 0,
+        "chunkRefs": 0,
+        "risks": 0
+      },
+      "contradictsEngine": false,
+      "groundedPoints": 5,
+      "totalPoints": 5,
+      "ms": 15182,
+      "costUsd": 0.0255406
+    },
+    {
+      "id": "face-scraping",
+      "firstDraftValid": true,
+      "retried": false,
+      "finalIssues": 0,
+      "removed": {
+        "gaps": 0,
+        "remediation": 0,
+        "chunkRefs": 0,
+        "risks": 0
+      },
+      "contradictsEngine": false,
+      "groundedPoints": 4,
+      "totalPoints": 4,
+      "ms": 13978,
+      "costUsd": 0.0215226
+    }
+  ],
+  "copilot": [
+    {
+      "q": "Can my company use AI to infer how employees feel from webcam footage?",
+      "answerable": true,
+      "verified": 3,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 8781,
+      "costUsd": 0.018677
+    },
+    {
+      "q": "algorithm that decides who gets social benefits",
+      "answerable": true,
+      "verified": 4,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 5530,
+      "costUsd": 0.0129222
+    },
+    {
+      "q": "exception for systems that only perform a narrow procedural task",
+      "answerable": true,
+      "verified": 4,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 4685,
+      "costUsd": 0.010616200000000001
+    },
+    {
+      "q": "what goes into the technical documentation file",
+      "answerable": true,
+      "verified": 7,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 13984,
+      "costUsd": 0.0183162
+    },
+    {
+      "q": "what must a provider do if its system does not conform after it is sold",
+      "answerable": false,
+      "verified": 2,
+      "rejected": 0,
+      "relevant": false,
+      "cached": false,
+      "ms": 8301,
+      "costUsd": 0.015208200000000002
+    },
+    {
+      "q": "banks and public bodies assessing impact on fundamental rights",
+      "answerable": true,
+      "verified": 6,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 11363,
+      "costUsd": 0.0220182
+    },
+    {
+      "q": "common specifications adopted by the Commission",
+      "answerable": true,
+      "verified": 7,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 9941,
+      "costUsd": 0.018608200000000002
+    },
+    {
+      "q": "training compute threshold presumption of high impact capabilities",
+      "answerable": true,
+      "verified": 7,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 6897,
+      "costUsd": 0.0150422
+    },
+    {
+      "q": "testing a high-risk system in real world conditions outside a sandbox",
+      "answerable": false,
+      "verified": 5,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 5306,
+      "costUsd": 0.010398200000000002
+    },
+    {
+      "q": "maximum fine for using a prohibited practice",
+      "answerable": true,
+      "verified": 4,
+      "rejected": 0,
+      "relevant": true,
+      "cached": false,
+      "ms": 4507,
+      "costUsd": 0.0094642
+    }
+  ]
+}
