@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-17T20:34:06.371Z",
-  "commit": "c4bc43cefd547d030281592bf26470ef6184bf8b",
+  "updatedAt": "2026-12-17T20:41:22.676Z",
+  "commit": "684b6c34ac593e5e13c7d4b69b55b06746a84396",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -51,13 +51,13 @@
       "🚧 Creating index: 'proviso-ai-act'",
       "  vectorize.index.duplicate_name - Index name \"proviso-ai-act\" [code: 3002]",
       "  If you think this is a bug, please open an issue at: \u001b[4mhttps://github.com/cloudflare/workers-sdk/issues/new/choose\u001b[0m",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-33-33_183.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-40-51_503.log\""
     ],
     "deploy": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
       "───────────────────────────────────────────────",
       "Total Upload: 868.81 KiB / gzip: 176.06 KiB",
-      "Worker Startup Time: 12 ms",
+      "Worker Startup Time: 14 ms",
       "Your Worker has access to the following bindings:",
       "Binding                                                            Resource                  ",
       "env.CACHE (inherited)                                              KV Namespace              ",
@@ -73,11 +73,11 @@
       "env.PER_IP_DAILY_ASSESS (\"1\")                                      Environment Variable      ",
       "env.PER_IP_DAILY_COPILOT (\"3\")                                     Environment Variable      ",
       "env.RETENTION_DAYS (\"365\")                                         Environment Variable      ",
-      "Uploaded proviso-api (2.20 sec)",
-      "Deployed proviso-api triggers (0.63 sec)",
+      "Uploaded proviso-api (3.52 sec)",
+      "Deployed proviso-api triggers (1.81 sec)",
       "  https://proviso-api.shivamdubey961.workers.dev",
       "  schedule: 17 4 * * *",
-      "Current Version ID: f3c34888-372f-457f-a306-177070365569"
+      "Current Version ID: f517a682-6432-47ad-b6dc-de3c403d3e6e"
     ],
     "migrations": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
