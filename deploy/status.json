@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-17T15:53:45.522Z",
-  "commit": "779e9b820b0964b1e944153913383beae4a5de0c",
+  "updatedAt": "2026-12-17T15:58:44.891Z",
+  "commit": "a7474f31bbc1ac472270a3c2a971e16ac930b348",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -25,7 +25,7 @@
       "├────────────────────────────────────┼──────────────────────────────────┤",
       "└────────────────────────────────────┴──────────────────────────────────┘",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-53-35_605.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-58-33_808.log\""
     ],
     "deploy": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
@@ -38,7 +38,7 @@
       "├────────────────────────────────────┼──────────────────────────────────┤",
       "└────────────────────────────────────┴──────────────────────────────────┘",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-53-37_557.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-58-36_120.log\""
     ],
     "migrations": [
       " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
@@ -51,7 +51,7 @@
       "├────────────────────────────────────┼──────────────────────────────────┤",
       "└────────────────────────────────────┴──────────────────────────────────┘",
       "- Super Administrator - All Privileges",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-53-40_626.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_15-58-39_242.log\""
     ]
   }
 }
