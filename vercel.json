@@ -5,6 +5,58 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/simulate",
+      "destination": "/api/router?__p=simulate"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/router?__p=health"
+    },
+    {
+      "source": "/api/verify-human",
+      "destination": "/api/router?__p=verify-human"
+    },
+    {
+      "source": "/api/copilot",
+      "destination": "/api/router?__p=copilot"
+    },
+    {
+      "source": "/api/usage",
+      "destination": "/api/router?__p=usage"
+    },
+    {
+      "source": "/api/workspace",
+      "destination": "/api/router?__p=workspace"
+    },
+    {
+      "source": "/api/account",
+      "destination": "/api/router?__p=account"
+    },
+    {
+      "source": "/api/assess/:rest*",
+      "destination": "/api/router?__p=assess/:rest*"
+    },
+    {
+      "source": "/api/regulation/:rest*",
+      "destination": "/api/router?__p=regulation/:rest*"
+    },
+    {
+      "source": "/api/auth/:rest*",
+      "destination": "/api/router?__p=auth/:rest*"
+    },
+    {
+      "source": "/api/workspace/:rest*",
+      "destination": "/api/router?__p=workspace/:rest*"
+    },
+    {
+      "source": "/api/account/:rest*",
+      "destination": "/api/router?__p=account/:rest*"
+    },
+    {
+      "source": "/api/admin/:rest*",
+      "destination": "/api/router?__p=admin/:rest*"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
@@ -49,7 +101,7 @@
     "api/assess.js": {
       "maxDuration": 60
     },
-    "api/[...path].ts": {
+    "api/router.js": {
       "maxDuration": 60,
       "includeFiles": "{kb/corpus.json,deploy/status.json}"
     }

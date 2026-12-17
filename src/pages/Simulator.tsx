@@ -1,11 +1,14 @@
-import { ArrowRight, Minus, Plus, RotateCcw, Save } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowRight, ExternalLink, Minus, Plus, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { classify } from '@shared/engine/classify';
 import { ANNEX_III_USE_CASES, getFact, setFact } from '@shared/engine/catalog';
 import { SCENARIOS } from '@shared/engine/scenarios';
 import type { ClassificationResult, Facts } from '@shared/engine/types';
 import { Button, DeterminationTag, InfoNote, PageHeader, Panel, ProvisionChip, RiskBadge, Select } from '@/components/ui';
+import { AllowanceNote, exhausted, useAllowance } from '@/components/Allowance';
+import { ActivityTimeline } from '@/components/Trace';
+import { ApiError, api, type SimulateResponse } from '@/lib/api';
 import { newSystem } from '@/lib/derive';
 import { ROLE_OPTIONS, fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
@@ -75,10 +78,32 @@ export default function Simulator() {
   const nowIds = new Set(result.obligations.map((o) => o.id));
   const diff = { added: result.obligations.filter((o) => !baseIds.has(o.id)).map((o) => o.title), removed: baseResult.obligations.filter((o) => !nowIds.has(o.id)).map((o) => o.title) };
   const changed = LEVERS.filter((l) => leverValue(facts, l.path) !== leverValue(base.facts, l.path));
+  const allowance = useAllowance();
+  const [explain, setExplain] = useState<SimulateResponse | null>(null);
+  const [explainErr, setExplainErr] = useState<string | null>(null);
+  const [explaining, setExplaining] = useState(false);
+  const material = baseResult.category !== result.category || diff.added.length > 0 || diff.removed.length > 0;
+  useEffect(() => {
+    setExplain(null);
+    setExplainErr(null);
+  }, [facts, base]);
+
+  async function runExplain() {
+    setExplaining(true);
+    setExplainErr(null);
+    try {
+      const change = changed.map((c) => `${c.label}: ${c.options.find((o) => o.value === leverValue(base.facts, c.path))?.label ?? '?'} → ${c.options.find((o) => o.value === leverValue(facts, c.path))?.label ?? '?'}`).join('; ');
+      setExplain(await api.simulate(base.facts, facts, change));
+    } catch (e) {
+      setExplainErr(e instanceof ApiError ? e.message : 'The AI explanation is unavailable right now. The comparison above is unaffected.');
+    } finally {
+      setExplaining(false);
+    }
+  }
 
   return (
     <>
-      <PageHeader title="What-if simulator" description="Change how a system is designed or deployed and compare the regulatory consequences before you build. Deterministic and instant: no AI call is made." />
+      <PageHeader title="What-if simulator" description="Change how a system is designed or deployed and compare the regulatory consequences before you build. The comparison is deterministic, instant and unlimited; an optional AI explanation cites the regulation text." />
       <div className="grid xl:grid-cols-[360px_1fr] gap-5 items-start">
         <Panel title="Scenario">
           <div data-tour="sim" className="flex flex-col gap-4">
@@ -107,6 +132,49 @@ export default function Simulator() {
           </div>
           {changed.length > 0 && baseResult.category !== result.category && (
             <InfoNote tone="brand">This change moves the system from <strong>{baseResult.category.replace('_', ' ')}</strong> to <strong>{result.category.replace('_', ' ')}</strong>. Design decisions like this are cheapest to make before build. Confirm with counsel before relying on them.</InfoNote>
+          )}
+          {changed.length > 0 && (
+            <Panel title="Why it changes" action={<span className="text-[12.5px] text-muted">Live AI, grounded in the regulation text</span>}>
+              {!explain && (
+                <div className="flex flex-col gap-2 items-start">
+                  <p className="text-[14px] text-ink-2 max-w-2xl">{material ? 'Ask the model to explain this delta for a product team: what drives it, with quoted provisions, and what to change in the product. It cannot alter the rule engine’s result.' : 'These changes do not alter the classification or obligations, so there is nothing for the model to explain.'}</p>
+                  {material && (
+                    <Button variant="primary" size="sm" onClick={runExplain} loading={explaining} disabled={exhausted(allowance, 'simulation')} icon={<Sparkles className="size-3.5" />}>Explain this change</Button>
+                  )}
+                  {material && <AllowanceNote kind="simulation" />}
+                  {explainErr && <p className="text-[13px] text-prohibited">{explainErr}</p>}
+                </div>
+              )}
+              {explain?.explanation && (
+                <div className="flex flex-col gap-4">
+                  <p className="text-[15px]">{explain.explanation.summary}</p>
+                  {explain.explanation.drivers.length > 0 && (
+                    <ul className="flex flex-col gap-3">
+                      {explain.explanation.drivers.map((d) => (
+                        <li key={d.chunk_id + d.point} className="text-[14px]">
+                          <p>{d.point}</p>
+                          <blockquote className="mt-1 border-l-2 border-cite pl-3 text-[13.5px] text-ink-2">“{d.quote}”{' '}
+                            <a href={d.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-cite font-semibold whitespace-nowrap">{d.label}<ExternalLink className="size-3" aria-hidden /></a>
+                          </blockquote>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {explain.explanation.productActions.length > 0 && (
+                    <div>
+                      <div className="text-[13px] font-semibold mb-1">Product actions</div>
+                      <ul className="list-disc pl-5 text-[14px] text-ink-2 flex flex-col gap-1">{explain.explanation.productActions.map((a) => <li key={a}>{a}</li>)}</ul>
+                    </div>
+                  )}
+                  {explain.explanation.uncertainties.length > 0 && (
+                    <InfoNote>{explain.explanation.uncertainties.join(' ')}</InfoNote>
+                  )}
+                  {explain.explanation.rejected > 0 && <p className="text-[12.5px] text-muted">{explain.explanation.rejected} point{explain.explanation.rejected > 1 ? 's' : ''} removed because the quoted text could not be verified.</p>}
+                  <details className="text-[13px]"><summary className="cursor-pointer text-ink-2">How this was produced</summary><div className="mt-2"><ActivityTimeline steps={explain.trace} /></div></details>
+                </div>
+              )}
+              {explain && !explain.explanation && <p className="text-[14px] text-ink-2">{explain.note}</p>}
+            </Panel>
           )}
           <Panel title="Try these">
             <ul className="grid md:grid-cols-2 gap-3 text-[14px] text-ink-2">

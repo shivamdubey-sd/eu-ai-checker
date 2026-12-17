@@ -1,6 +1,7 @@
 import { BadgeCheck, ExternalLink, Send, ShieldAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ActivityTimeline } from '@/components/Trace';
+import { AllowanceNote, exhausted, useAllowance } from '@/components/Allowance';
 import { Button, InfoNote, PageHeader, Panel, Select } from '@/components/ui';
 import { ApiError, api, type CopilotResponse } from '@/lib/api';
 import { CATEGORY } from '@/lib/format';
@@ -38,6 +39,7 @@ function Md({ text }: { text: string }) {
 }
 
 export default function Copilot() {
+  const allowance = useAllowance();
   const { systems } = useStore();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState('');
@@ -117,8 +119,9 @@ export default function Copilot() {
           <div ref={endRef} />
           <form data-tour="copilot" onSubmit={(e) => { e.preventDefault(); ask(q); }} className="panel p-3 flex gap-2 sticky bottom-3">
             <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={800} placeholder="Ask about obligations, deadlines or a specific article…" className="flex-1 h-10 px-3 text-[15px] bg-transparent focus:outline-none" aria-label="Question" />
-            <Button variant="primary" type="submit" loading={busy} disabled={q.trim().length < 5} icon={<Send className="size-4" />}>Ask</Button>
+            <Button variant="primary" type="submit" loading={busy} disabled={q.trim().length < 5 || exhausted(allowance, 'copilot')} icon={<Send className="size-4" />}>Ask</Button>
           </form>
+          <AllowanceNote kind="copilot" className="px-1 -mt-2" />
         </div>
         <aside className="flex flex-col gap-4 xl:sticky xl:top-20">
           <Panel title="Context">

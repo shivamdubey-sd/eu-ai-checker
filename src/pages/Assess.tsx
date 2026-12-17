@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { classify } from '@shared/engine/classify';
 import { emptyFacts, getFact, setFact } from '@shared/engine/catalog';
 import type { FactMeta, Facts, MissingFact } from '@shared/engine/types';
+import { AllowanceNote, exhausted, useAllowance } from '@/components/Allowance';
 import { FactsEditor } from '@/components/FactsEditor';
 import { ActivityTimeline } from '@/components/Trace';
 import { Button, DeterminationTag, Field, InfoNote, PageHeader, Panel, ProvisionChip, RiskBadge, inputCls } from '@/components/ui';
@@ -31,6 +32,11 @@ export default function Assess() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; fallback: boolean } | null>(null);
   const [answered, setAnswered] = useState(0);
+  const [ticket, setTicket] = useState<string | undefined>();
+  const allowance = useAllowance();
+  const aiUsedUp = exhausted(allowance, 'assessment');
+  const MIN_CHARS = 80;
+  const tooShort = text.trim().length < MIN_CHARS;
 
   const result = useMemo(() => classify(facts), [facts]);
   const stillMissing = new Set(result.missing.map((m) => m.path));
@@ -52,9 +58,11 @@ export default function Assess() {
       setSummary(r.summary);
       setInjection(r.injectionDetected);
       setName(r.facts.systemName);
+      setTicket(r.ticket);
+      setMode('ai');
       setStage('review');
     } catch (e) {
-      const fallback = e instanceof ApiError && ['ai_unavailable', 'budget_exhausted', 'network', 'ai_error', 'internal', 'not_found'].includes(e.code);
+      const fallback = e instanceof ApiError && ['ai_unavailable', 'budget_exhausted', 'visitor_limit', 'network', 'ai_error', 'internal', 'not_found'].includes(e.code);
       setError({ message: e instanceof Error ? e.message : 'Something went wrong.', fallback: fallback || !(e instanceof ApiError) || e.status >= 500 });
     } finally {
       setBusy(null);
@@ -108,7 +116,7 @@ export default function Assess() {
     const sys = persist();
     const id = sys.id;
     try {
-      const r = await api.analyze(text || facts.intendedPurpose, sys.facts, meta);
+      const r = await api.analyze(text || facts.intendedPurpose, sys.facts, meta, ticket);
       save(applyAnalysis(sys, r), { type: 'analysis_generated', summary: `AI analysis generated: ${r.analysis.gaps.length} gaps, ${r.analysis.remediation.length} actions`, payload: { issues: r.validation.issues.length, costUsd: r.costUsd } });
       nav(`/app/systems/${id}`);
     } catch (e) {
@@ -161,11 +169,15 @@ export default function Assess() {
             )}
 
             <div className="flex flex-wrap items-center gap-3 mt-6">
-              <Button variant="primary" onClick={runExtract} loading={!!busy} disabled={text.trim().length < 3} icon={<Wand2 className="size-4" />}>
+              <Button variant="primary" onClick={runExtract} loading={!!busy} disabled={tooShort || aiUsedUp} icon={<Wand2 className="size-4" />}>
                 Analyse description
               </Button>
               <Button variant="ghost" onClick={startGuided} icon={<ClipboardList className="size-4" />}>Use guided questionnaire instead</Button>
             </div>
+            {tooShort && text.trim().length > 0 && !aiUsedUp && (
+              <p className="text-[12.5px] text-muted mt-2">Add a little more detail ({MIN_CHARS - text.trim().length} more characters): who uses it, what it decides or recommends, and where. A fuller description gets a better first pass.</p>
+            )}
+            <AllowanceNote kind="assessment" className="mt-3" />
             {busy && <p className="text-[13.5px] text-ink-2 mt-3" role="status">{busy}</p>}
           </Panel>
 
@@ -252,9 +264,14 @@ export default function Assess() {
             <p className="text-[14.5px] mt-3">{result.headline}</p>
             <p className="text-[13px] text-ink-2 mt-2">{result.obligations.length} obligations apply{result.missing.length ? `; ${result.missing.length} open question${result.missing.length === 1 ? '' : 's'}` : ''}.</p>
             <div className="flex flex-col gap-2 mt-5">
-              <Button variant="primary" onClick={analyzeAndSave} loading={!!busy} disabled={!canAnalyze} icon={<Sparkles className="size-4" />}>
+              <Button variant="primary" onClick={analyzeAndSave} loading={!!busy} disabled={!canAnalyze || (!ticket && aiUsedUp)} icon={<Sparkles className="size-4" />}>
                 Generate analysis and plan
               </Button>
+              {ticket ? (
+                <p className="text-[12.5px] text-muted">Included in this live assessment.</p>
+              ) : (
+                <AllowanceNote kind="assessment" />
+              )}
               <Button onClick={() => nav(`/app/systems/${persist().id}`)} disabled={!canAnalyze || !!busy} icon={<ArrowRight className="size-4" />}>Save with rule-based plan only</Button>
               {!canAnalyze && <p className="text-[12.5px] text-muted">Answer the decisive questions first.</p>}
               {busy && <p className="text-[13px] text-ink-2" role="status">{busy}</p>}

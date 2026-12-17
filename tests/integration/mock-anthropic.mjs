@@ -60,6 +60,21 @@ function answer(user) {
   };
 }
 
+function explainChange(user) {
+  // One verifiable driver, one fabricated one (bad mode also tries to restate the category).
+  const m = user.match(/<regulation_excerpt chunk_id="([^"]+)"[^>]*>\n([\s\S]*?)\n<\/regulation_excerpt>/);
+  const realQuote = m ? m[2].split(/\s+/).slice(0, 8).join(' ') : '';
+  return {
+    summary: MODE === 'bad' ? 'This change makes the system minimal risk.' : 'Turning on profiling keeps the system high-risk and removes the Article 6(3) route.',
+    drivers: [
+      { point: 'The provision applies to this use case.', chunk_id: m?.[1] ?? 'x', quote: realQuote },
+      { point: 'Invented support.', chunk_id: m?.[1] ?? 'x', quote: 'a fabricated quotation that is not in the text' },
+    ],
+    product_actions: ['Document why profiling is needed.'],
+    uncertainties: [],
+  };
+}
+
 const attempts = new Map();
 http.createServer((req, res) => {
   let body = '';
@@ -70,12 +85,12 @@ http.createServer((req, res) => {
     const b = JSON.parse(body);
     const schemaKeys = Object.keys(b.output_config.format.schema.properties);
     if (b.output_config.format.schema.additionalProperties !== false) { res.writeHead(400); return res.end('{}'); }
-    const tool = schemaKeys.includes('injection_detected') ? 'record_facts' : schemaKeys.includes('executive_summary') ? 'write_assessment' : schemaKeys.includes('answerable') ? 'answer' : 'tailored_questions';
+    const tool = schemaKeys.includes('injection_detected') ? 'record_facts' : schemaKeys.includes('executive_summary') ? 'write_assessment' : schemaKeys.includes('answerable') ? 'answer' : schemaKeys.includes('product_actions') ? 'explain_change' : 'tailored_questions';
     const user = b.messages[0].content;
     const key = tool;
     const attempt = attempts.get(key) ?? 0;
     attempts.set(key, attempt + 1);
-    const input = tool === 'record_facts' ? extract(user) : tool === 'write_assessment' ? analyze(user, user.includes('previous draft failed validation') ? 1 : 0) : tool === 'answer' ? answer(user) : { questions: [{ path: 'role', question: 'Did your team build TalentRank or buy it?' }] };
+    const input = tool === 'record_facts' ? extract(user) : tool === 'write_assessment' ? analyze(user, user.includes('previous draft failed validation') ? 1 : 0) : tool === 'answer' ? answer(user) : tool === 'explain_change' ? explainChange(user) : { questions: [{ path: 'role', question: 'Did your team build TalentRank or buy it?' }] };
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(input) }], usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 800 } }));
   });

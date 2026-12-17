@@ -53,6 +53,7 @@ async function guarded<T>(path: string, body: unknown): Promise<T> {
 }
 
 export interface ExtractResponse {
+  ticket?: string;
   facts: Facts;
   meta: Record<string, FactMeta>;
   summary: string;
@@ -83,11 +84,55 @@ export interface CopilotResponse {
   costUsd?: number;
 }
 
+export type UsageKind = 'assessment' | 'copilot' | 'simulation';
+export interface UsageSummary {
+  window: string;
+  admin: boolean;
+  adminAvailable: boolean;
+  usage: Record<UsageKind, { limit: number; used: number; remaining: number; resetsAt: string | null }>;
+}
+
+export interface SimulateResponse {
+  delta: { before: { category: string; determination: string; headline: string }; after: { category: string; determination: string; headline: string }; added: { id: string; title: string }[]; removed: { id: string; title: string }[] };
+  explanation: { summary: string; drivers: { point: string; quote: string; chunk_id: string; label: string; url: string }[]; productActions: string[]; uncertainties: string[]; rejected: number } | null;
+  note?: string;
+  costUsd?: number;
+  cached?: boolean;
+  trace: TraceStep[];
+}
+
+// Listeners refresh visitor allowance meters after any AI call.
+const usageListeners = new Set<() => void>();
+export function onUsageChange(fn: () => void) {
+  usageListeners.add(fn);
+  return () => void usageListeners.delete(fn);
+}
+const notifyUsage = () => usageListeners.forEach((f) => f());
+async function metered<T>(p: Promise<T>): Promise<T> {
+  try {
+    return await p;
+  } finally {
+    notifyUsage();
+  }
+}
+
 export const api = {
   health: () => raw<{ ok: boolean; ai: boolean; turnstile: boolean; semanticSearch: boolean; platform?: string }>('/api/health'),
-  extract: (description: string, previous?: { facts: Facts; meta: Record<string, FactMeta> } | null) => guarded<ExtractResponse>('/api/assess/extract', { description, previous }),
-  analyze: (description: string, facts: Facts, meta: Record<string, FactMeta>) => guarded<AnalyzeResponse>('/api/assess/analyze', { description, facts, meta }),
-  copilot: (question: string, context: { systemName: string; category: string; purpose: string; obligations: string[] } | null) => guarded<CopilotResponse>('/api/copilot', { question, context }),
+  extract: (description: string, previous?: { facts: Facts; meta: Record<string, FactMeta> } | null) => metered(guarded<ExtractResponse>('/api/assess/extract', { description, previous })),
+  analyze: (description: string, facts: Facts, meta: Record<string, FactMeta>, ticket?: string) => metered(guarded<AnalyzeResponse>('/api/assess/analyze', { description, facts, meta, ticket })),
+  copilot: (question: string, context: { systemName: string; category: string; purpose: string; obligations: string[] } | null) => metered(guarded<CopilotResponse>('/api/copilot', { question, context })),
+  simulate: (before: Facts, after: Facts, change: string) => metered(guarded<SimulateResponse>('/api/simulate', { before, after, change })),
+  usage: () => raw<UsageSummary>('/api/usage'),
+  adminLogin: async (passphrase: string) => {
+    const r = await raw<{ admin: boolean }>('/api/admin/login', { method: 'POST', body: JSON.stringify({ passphrase }) });
+    notifyUsage();
+    return r;
+  },
+  adminLogout: async () => {
+    const r = await raw<{ admin: boolean }>('/api/admin/logout', { method: 'POST', body: '{}' });
+    notifyUsage();
+    return r;
+  },
   kbStatus: () => raw<{ meta: Record<string, string>; counts: Record<string, number>; monitor: { checked_at: string; status: string; detail: string } | null; semanticSearch: boolean }>('/api/regulation/status'),
   toc: () => raw<{ items: { provision_id: string; kind: string; number: string; title: string; amended: number }[] }>('/api/regulation/toc'),
   provision: (id: string) => raw<{ id: string; kind: string; number: string; title: string; binding: string; url: string; version: string; amended: boolean; paragraphs: { chunk_id: string; paragraph: string | null; text: string; amended: boolean }[] }>(`/api/regulation/provision/${encodeURIComponent(id)}`),

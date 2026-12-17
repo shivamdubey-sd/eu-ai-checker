@@ -1,6 +1,7 @@
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { Download, KeyRound, LogOut, Trash2, Upload } from 'lucide-react';
+import { Download, KeyRound, LogOut, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useAllowance } from '@/components/Allowance';
 import { Button, Field, InfoNote, PageHeader, Panel, inputCls } from '@/components/ui';
 import { ApiError, api } from '@/lib/api';
 import type { AISystem } from '@/lib/model';
@@ -13,6 +14,8 @@ export default function Settings() {
   const [msg, setMsg] = useState<{ tone: 'brand' | 'warn'; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [accounts, setAccounts] = useState<boolean | null>(null);
+  const allowance = useAllowance();
+  const [pass, setPass] = useState('');
   useEffect(() => {
     api.health().then((h) => setAccounts(h.platform !== 'vercel')).catch(() => setAccounts(false));
   }, []);
@@ -114,12 +117,47 @@ export default function Settings() {
           </div>
         </Panel>
 
+        <Panel title="Live AI usage">
+          {allowance ? (
+            <>
+              <dl className="grid grid-cols-3 gap-3 text-[13.5px]">
+                {(['assessment', 'copilot', 'simulation'] as const).map((k) => (
+                  <div key={k}>
+                    <dt className="text-muted">{k === 'assessment' ? 'Assessments' : k === 'copilot' ? 'Copilot' : 'Change explanations'}</dt>
+                    <dd className="font-display text-[22px] font-bold tabular">{allowance.admin ? '∞' : `${allowance.usage[k].remaining}/${allowance.usage[k].limit}`}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-[13px] text-ink-2 mt-3">This public demo allows each visitor one live assessment, three Copilot questions and one AI change explanation per 24 hours, under a global daily cap. Samples, the simulator, the regulation explorer and reports are unlimited.</p>
+              {allowance.adminAvailable && (
+                <div className="pt-4 mt-4 border-t border-line">
+                  {allowance.admin ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-brand"><ShieldCheck className="size-4" /> Administrator access on this browser</span>
+                      <Button size="sm" variant="ghost" loading={busy === 'adminout'} onClick={() => run('adminout', async () => { await api.adminLogout(); })}>Sign out of admin</Button>
+                    </div>
+                  ) : (
+                    <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); run('admin', async () => { await api.adminLogin(pass); setPass(''); setMsg({ tone: 'brand', text: 'Administrator access enabled on this browser for 30 days.' }); }); }}>
+                      <Field label="Administrator passphrase">
+                        <input type="password" autoComplete="current-password" className={`${inputCls} w-64`} value={pass} onChange={(e) => setPass(e.target.value)} />
+                      </Field>
+                      <Button type="submit" loading={busy === 'admin'} disabled={pass.length < 8}>Unlock</Button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-[14px] text-ink-2">Usage information is unavailable right now.</p>
+          )}
+        </Panel>
+
         <Panel title="How your data is handled" className="lg:col-span-2">
           <ul className="grid md:grid-cols-2 gap-x-8 gap-y-3 text-[14px] text-ink-2">
             <li><strong className="text-ink">Descriptions you submit</strong> go to our API, which sends them to Anthropic’s Claude models to extract facts and draft analysis. Our servers do not store them unless you are signed in and save the system.</li>
             <li><strong className="text-ink">Caching.</strong> To control cost, the structured facts extracted from an identical description are cached for up to 30 days under a one-way hash of the text.</li>
             <li><strong className="text-ink">Isolation.</strong> Saved data is stored in Cloudflare D1 and every query is scoped to your account ID from your session. No other user can read it.</li>
-            <li><strong className="text-ink">Abuse protection</strong> uses Cloudflare Turnstile and per-day limits keyed by a salted hash of your IP address. No tracking or analytics cookies.</li>
+            <li><strong className="text-ink">Abuse protection</strong> uses daily allowances keyed by a salted hash of your IP address and a signed, first-party visitor cookie (plus Cloudflare Turnstile where enabled). No tracking or analytics cookies.</li>
             <li><strong className="text-ink">Do not enter personal data</strong> about individuals in descriptions. Describe the system, not the people it affects.</li>
             <li><strong className="text-ink">Deletion.</strong> Delete individual systems, clear the workspace, or delete your account at any time.</li>
           </ul>

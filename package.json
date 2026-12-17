@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "eval": "node --experimental-strip-types eval/run-rules-eval.ts",
-    "typecheck": "tsc -p tsconfig.json && cd worker && npx tsc --noEmit -p ."
+    "typecheck": "tsc -p tsconfig.json && tsc --noEmit -p server && cd worker && npx tsc --noEmit -p .",
+    "build:api": "node scripts/build-api.mjs",
+    "check:api-bundle": "node scripts/build-api.mjs && git diff --exit-code -- api/router.js"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
@@ -34,6 +36,7 @@
     "@types/react-dom": "^19.2.3",
     "@vercel/node": "^40.0.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "esbuild": "^0.27.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",

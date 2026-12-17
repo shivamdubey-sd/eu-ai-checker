@@ -16,4 +16,6 @@ export interface Env {
   TURNSTILE_SECRET_KEY?: string;
   SESSION_SECRET?: string;
   N8N_WEBHOOK_URL?: string;
+  ADMIN_PASSPHRASE?: string;
+  ADMIN_DAILY_LLM_CAP?: string;
 }

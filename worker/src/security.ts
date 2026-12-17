@@ -19,16 +19,19 @@ export async function rateLimit(env: Env, req: Request, bucket: 'assess' | 'copi
   }
 }
 
-/** Global spend guard across all visitors: hard cap on LLM calls per day. */
-export async function llmBudget(env: Env, calls = 1) {
+/** Global spend guard: hard cap on LLM calls per UTC day, shared by all visitors. The administrator
+ *  draws on a separate, smaller pool so a busy public day cannot block an interview demo. */
+export async function llmBudget(env: Env, calls = 1, admin = false) {
   const day = today();
+  const key = admin ? 'llm:admin' : 'llm:global';
+  const cap = Number(admin ? env.ADMIN_DAILY_LLM_CAP ?? '150' : env.DAILY_LLM_CAP);
   const row = await env.DB.prepare(
-    `INSERT INTO rate_limits(key, day, count) VALUES ('llm:global', ?1, ?2)
+    `INSERT INTO rate_limits(key, day, count) VALUES (?3, ?1, ?2)
      ON CONFLICT(key, day) DO UPDATE SET count = count + ?2 RETURNING count`,
   )
-    .bind(day, calls)
+    .bind(day, calls, key)
     .first<{ count: number }>();
-  if ((row?.count ?? 0) > Number(env.DAILY_LLM_CAP)) {
+  if ((row?.count ?? 0) > cap) {
     throw new HttpError(503, 'budget_exhausted', 'The public demo has reached today’s AI usage budget. Sample assessments and the what-if simulator still work.');
   }
 }

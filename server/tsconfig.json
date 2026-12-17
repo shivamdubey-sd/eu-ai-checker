@@ -1,0 +1,16 @@
+{
+  // Type-checks the Vercel API entry together with the Worker handlers it bundles.
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022"],
+    "types": ["@cloudflare/workers-types", "node"],
+    "typeRoots": ["../worker/node_modules/@types", "../worker/node_modules", "../node_modules/@types"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true
+  },
+  "include": [".", "../worker/src", "../shared"]
+}

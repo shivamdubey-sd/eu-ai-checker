@@ -9,13 +9,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: cd worker && npm ci
-      - name: Typecheck (app, shared engine, worker)
+      - name: Typecheck (app, shared engine, Vercel API, worker)
         run: npm run typecheck
+      - name: Vercel API bundle is up to date
+        run: npm run check:api-bundle
       - name: Unit tests and rule-engine evaluation
         run: npx vitest run
       - name: Build

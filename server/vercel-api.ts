@@ -12,8 +12,10 @@ import type { Env } from '../worker/src/env';
 import { HttpError, checkOrigin } from '../worker/src/http';
 import { Bm25, memoryPlatform, memoryRegulation } from '../worker/src/memory';
 import type { Chunk } from '../worker/src/retrieval';
+import { handleSimulate } from '../worker/src/simulate';
+import { ADMIN_LOGOUT_COOKIE, adminLogin, checkAllowance, commitUsage, identify, issueTicket, memoryUsageStore, redeemTicket, usageSummary, type UsageContext } from '../worker/src/usage';
+import { createHash } from 'node:crypto';
 
-export const config = { maxDuration: 60 };
 
 const env = {
   APP_ORIGIN: process.env.APP_ORIGIN ?? 'https://eu-ai-checker.vercel.app',
@@ -21,8 +23,14 @@ const env = {
   MODEL_SMART: process.env.MODEL_SMART ?? 'claude-sonnet-5-5',
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
   ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL,
-  DAILY_LLM_CAP: process.env.DAILY_LLM_CAP ?? '400',
+  DAILY_LLM_CAP: process.env.DAILY_LLM_CAP ?? '300',
+  // Signing key for visitor cookies. Falls back to a value derived from the server-only API key.
+  SESSION_SECRET: process.env.SESSION_SECRET ?? createHash('sha256').update(`proviso:${process.env.ANTHROPIC_API_KEY ?? 'local'}`).digest('hex'),
+  ADMIN_PASSPHRASE: process.env.ADMIN_PASSPHRASE,
 } as unknown as Env;
+
+// Visitor allowances on this runtime: per-instance memory store plus a signed cookie ledger.
+const usage: UsageContext = { env, store: memoryUsageStore(), cookieLedger: true };
 
 let kb: { index: Bm25; meta: Record<string, string> } | null | undefined;
 function knowledgeBase() {
@@ -51,15 +59,6 @@ function upstream(): string | null {
   }
 }
 
-const limits = new Map<string, number>();
-function limit(ip: string, bucket: string, max: number) {
-  const key = `${bucket}:${ip}:${new Date().toISOString().slice(0, 10)}`;
-  const n = (limits.get(key) ?? 0) + 1;
-  limits.set(key, n);
-  if (limits.size > 20000) limits.clear();
-  if (n > max) throw new HttpError(429, 'rate_limited', `Daily limit reached for this feature (${max} per day). It resets at midnight UTC.`);
-}
-
 async function readBody(req: IncomingMessage & { body?: unknown }, max = 120_000): Promise<unknown> {
   if (req.body !== undefined) return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body;
   let s = '';
@@ -84,7 +83,11 @@ async function verifyTurnstile(token: string, ip: string) {
 }
 
 async function proxy(req: IncomingMessage & { body?: unknown }, res: ServerResponse, upstream: string) {
-  const url = upstream.replace(/\/$/, '') + (req.url ?? '/');
+  const u = new URL(req.url ?? '/', 'https://local');
+  const routed = u.searchParams.get('__p');
+  u.searchParams.delete('__p');
+  const qs = u.searchParams.toString();
+  const url = upstream.replace(/\/$/, '') + (routed !== null ? `/api/${routed}` : u.pathname) + (qs ? `?${qs}` : '');
   const headers: Record<string, string> = {};
   for (const h of ['content-type', 'cookie', 'origin', 'x-forwarded-for', 'x-real-ip', 'user-agent']) {
     const v = req.headers[h];
@@ -103,8 +106,9 @@ async function proxy(req: IncomingMessage & { body?: unknown }, res: ServerRespo
   res.end(Buffer.from(await r.arrayBuffer()));
 }
 
-function send(res: ServerResponse, status: number, data: unknown) {
+function send(res: ServerResponse, status: number, data: unknown, cookies: string[] = []) {
   res.statusCode = status;
+  if (cookies.length) res.setHeader('set-cookie', cookies);
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', 'no-store');
   res.setHeader('x-content-type-options', 'nosniff');
@@ -115,14 +119,17 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   try {
     const up = upstream();
     if (up) return await proxy(req, res, up);
+    // vercel.json rewrites /api/<route> to /api/router?__p=<route>; restore the original path.
     const url = new URL(req.url ?? '/', 'https://local');
-    const p = url.pathname;
+    const routed = url.searchParams.get('__p');
+    if (routed !== null) url.searchParams.delete('__p');
+    const p = routed !== null ? `/api/${routed}` : url.pathname;
     const method = req.method ?? 'GET';
     const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || 'unknown';
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : null;
     checkOrigin(new Request('https://local', { method, headers: origin ? { origin } : {} }), env);
     const k = knowledgeBase();
-    const platform = memoryPlatform(k?.index ?? new Bm25([]), Number(env.DAILY_LLM_CAP));
+    const plat = (admin: boolean) => memoryPlatform(k?.index ?? new Bm25([]), Number(env.DAILY_LLM_CAP), { admin });
 
     if (method === 'GET' && p === '/api/health') return send(res, 200, { ok: true, service: 'proviso-api', platform: 'vercel', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(process.env.TURNSTILE_SECRET_KEY), semanticSearch: false, knowledgeBase: k ? k.index.chunks.length : 0, time: new Date().toISOString() });
     if (method === 'POST' && p === '/api/verify-human') {
@@ -130,17 +137,41 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
       await verifyTurnstile(String(b.token ?? ''), ip);
       return send(res, 200, { ok: true });
     }
+    const webReq = new Request('https://local' + p, { method, headers: { cookie: String(req.headers.cookie ?? ''), 'x-forwarded-for': ip } });
+    if (method === 'GET' && p === '/api/usage') {
+      const v = await identify(usage, webReq);
+      return send(res, 200, { ...(await usageSummary(usage, v)), adminAvailable: Boolean(env.ADMIN_PASSPHRASE) }, v.setCookies);
+    }
+    if (method === 'POST' && p === '/api/admin/login') {
+      const b = (await readBody(req, 2000)) as { passphrase?: string };
+      return send(res, 200, { admin: true }, [await adminLogin(usage, webReq, String(b.passphrase ?? ''))]);
+    }
+    if (method === 'POST' && p === '/api/admin/logout') return send(res, 200, { admin: false }, [ADMIN_LOGOUT_COOKIE]);
     if (method === 'POST' && p === '/api/assess/extract') {
-      limit(ip, 'assess', 25);
-      return send(res, 200, await handleExtract(env, platform, (await readBody(req, 80_000)) as never));
+      const v = await identify(usage, webReq);
+      await checkAllowance(usage, v, 'assessment');
+      const out = await handleExtract(env, plat(v.admin), (await readBody(req, 80_000)) as never);
+      return send(res, 200, { ...out, ticket: await issueTicket(usage, v) }, await commitUsage(usage, v, 'assessment'));
     }
     if (method === 'POST' && p === '/api/assess/analyze') {
-      limit(ip, 'assess', 25);
-      return send(res, 200, await handleAnalyze(env, platform, (await readBody(req, 120_000)) as never));
+      const v = await identify(usage, webReq);
+      const body = (await readBody(req, 120_000)) as { ticket?: string };
+      const ticketed = v.admin || (await redeemTicket(usage, v, body.ticket));
+      if (!ticketed) await checkAllowance(usage, v, 'assessment');
+      const out = await handleAnalyze(env, plat(v.admin), body as never);
+      return send(res, 200, out, ticketed ? v.setCookies : await commitUsage(usage, v, 'assessment'));
     }
     if (method === 'POST' && p === '/api/copilot') {
-      limit(ip, 'copilot', 40);
-      return send(res, 200, await handleCopilot(env, platform, (await readBody(req, 20_000)) as never));
+      const v = await identify(usage, webReq);
+      await checkAllowance(usage, v, 'copilot');
+      const out = await handleCopilot(env, plat(v.admin), (await readBody(req, 20_000)) as never);
+      return send(res, 200, out, await commitUsage(usage, v, 'copilot'));
+    }
+    if (method === 'POST' && p === '/api/simulate') {
+      const v = await identify(usage, webReq);
+      await checkAllowance(usage, v, 'simulation');
+      const out = await handleSimulate(env, plat(v.admin), (await readBody(req, 60_000)) as never);
+      return send(res, 200, out, await commitUsage(usage, v, 'simulation'));
     }
     if (p.startsWith('/api/regulation/')) {
       if (!k) throw new HttpError(503, 'kb_unavailable', 'The regulation knowledge base is not loaded on this deployment.');

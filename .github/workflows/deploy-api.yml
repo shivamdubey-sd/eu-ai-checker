@@ -23,8 +23,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci && (cd worker && npm ci)
       - name: Resolve Cloudflare account from the token when no account ID is set
@@ -38,10 +38,11 @@ jobs:
           A: ${{ secrets.ANTHROPIC_API_KEY }}
           T: ${{ secrets.TURNSTILE_SECRET_KEY }}
           N: ${{ secrets.N8N_WEBHOOK_URL }}
+          P: ${{ secrets.ADMIN_PASSPHRASE }}
         run: |
           has() { [ -n "$1" ] && echo true || echo false; }
           echo "cf=$( [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo true || echo false )" >> $GITHUB_OUTPUT
-          echo "{\"CLOUDFLARE_API_TOKEN\":$(has "$CLOUDFLARE_API_TOKEN"),\"CLOUDFLARE_ACCOUNT_ID (secret or derived)\":$(has "$CLOUDFLARE_ACCOUNT_ID"),\"ANTHROPIC_API_KEY\":$(has "$A"),\"TURNSTILE_SECRET_KEY\":$(has "$T"),\"N8N_WEBHOOK_URL\":$(has "$N")}" > /tmp/secrets.json
+          echo "{\"CLOUDFLARE_API_TOKEN\":$(has "$CLOUDFLARE_API_TOKEN"),\"CLOUDFLARE_ACCOUNT_ID (secret or derived)\":$(has "$CLOUDFLARE_ACCOUNT_ID"),\"ANTHROPIC_API_KEY\":$(has "$A"),\"TURNSTILE_SECRET_KEY\":$(has "$T"),\"N8N_WEBHOOK_URL\":$(has "$N"),\"ADMIN_PASSPHRASE\":$(has "$P")}" > /tmp/secrets.json
           cat /tmp/secrets.json
       - name: Create Vectorize index (idempotent)
         if: steps.secrets.outputs.cf == 'true'
@@ -66,10 +67,12 @@ jobs:
           A: ${{ secrets.ANTHROPIC_API_KEY }}
           T: ${{ secrets.TURNSTILE_SECRET_KEY }}
           N: ${{ secrets.N8N_WEBHOOK_URL }}
+          P: ${{ secrets.ADMIN_PASSPHRASE }}
         run: |
           if [ -n "$A" ]; then printf '%s' "$A" | npx wrangler secret put ANTHROPIC_API_KEY; fi
           if [ -n "$T" ]; then printf '%s' "$T" | npx wrangler secret put TURNSTILE_SECRET_KEY; fi
           if [ -n "$N" ]; then printf '%s' "$N" | npx wrangler secret put N8N_WEBHOOK_URL; fi
+          if [ -n "$P" ]; then printf '%s' "$P" | npx wrangler secret put ADMIN_PASSPHRASE; fi
           if ! npx wrangler secret list | grep -q SESSION_SECRET; then openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET; fi
       - name: Knowledge base status
         if: steps.secrets.outputs.cf == 'true'
@@ -103,7 +106,7 @@ jobs:
           node -e "
             const fs=require('fs');
             const r=(f)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
-            const tail=(f)=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(l=>l.trim()&&!/token|secret|key=/i.test(l)).slice(-25)}catch{return null}};
+            const tail=(f)=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(l=>l.trim()&&!/token|secret|key=|account/i.test(l)).map(l=>l.replace(/\b[0-9a-f]{32}\b/g,'[redacted-id]')).slice(-25)}catch{return null}};
             fs.writeFileSync('deploy/status.json', JSON.stringify({updatedAt:new Date().toISOString(), commit:process.env.GITHUB_SHA, secretsPresent:r('/tmp/secrets.json'), workerUrl:'${{ steps.deploy.outputs.url }}'||null, health:r('/tmp/health.json'), knowledgeBase:r('/tmp/kb.json'), logs:{vectorize:tail('/tmp/log-vectorize.txt'), deploy:tail('/tmp/log-deploy.txt'), migrations:tail('/tmp/log-migrations.txt')}}, null, 2)+'\n');
           "
           git config user.name "proviso-deploy-bot"

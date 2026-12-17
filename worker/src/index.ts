@@ -6,12 +6,33 @@ import { cloudflarePlatform } from './platform';
 import { HttpError, checkOrigin, errorResponse, json, readJson } from './http';
 import { kbStatus, provision, purgeExpired, runMonitor, search, toc } from './regulation';
 import { rateLimit, requireHuman, verifyTurnstile } from './security';
+import { handleSimulate } from './simulate';
+import { ADMIN_LOGOUT_COOKIE, adminLogin, checkAllowance, commitUsage, d1UsageStore, identify, issueTicket, redeemTicket, usageSummary, type UsageContext, type UsageKind } from './usage';
 import { appendEvents, deleteSystem, exportAccount, listWorkspace, putSystem } from './workspace';
 
 type Handler = (req: Request, env: Env, params: Record<string, string>) => Promise<Response>;
 
+const usageCtx = (env: Env): UsageContext => ({ env, store: d1UsageStore(env), cookieLedger: false });
+
+function withCookies(res: Response, cookies: string[]): Response {
+  for (const c of cookies) res.headers.append('set-cookie', c);
+  return res;
+}
+
+/** Human check + visitor allowance around an AI feature; usage is recorded only on success. */
+async function aiRoute(req: Request, env: Env, kind: UsageKind, run: (admin: boolean) => Promise<object>, opts: { ticket?: (body: unknown) => string | undefined } = {}) {
+  const user = await currentUser(env, req);
+  await requireHuman(env, req, Boolean(user));
+  const ctx = usageCtx(env);
+  const v = await identify(ctx, req);
+  await checkAllowance(ctx, v, kind);
+  const out = await run(v.admin);
+  const extra = kind === 'assessment' ? { ticket: await issueTicket(ctx, v) } : {};
+  return withCookies(json({ ...out, ...extra }), await commitUsage(ctx, v, kind));
+}
+
 const routes: [string, RegExp, Handler][] = [
-  ['GET', /^\/api\/health$/, async (_r, env) => json({ ok: true, service: 'proviso-api', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(env.TURNSTILE_SECRET_KEY), semanticSearch: Boolean(env.VECTORS && env.AI), time: new Date().toISOString() })],
+  ['GET', /^\/api\/health$/, async (_r, env) => json({ ok: true, service: 'proviso-api', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(env.TURNSTILE_SECRET_KEY), semanticSearch: Boolean(env.VECTORS && env.AI), platform: 'cloudflare', time: new Date().toISOString() })],
 
   // Human verification
   ['POST', /^\/api\/verify-human$/, async (req, env) => {
@@ -20,26 +41,43 @@ const routes: [string, RegExp, Handler][] = [
     return json({ ok: true }, 200, { 'set-cookie': setCookie });
   }],
 
-  // Assessment workflow
+  // Visitor allowances and administrator access
+  ['GET', /^\/api\/usage$/, async (req, env) => {
+    const ctx = usageCtx(env);
+    const v = await identify(ctx, req);
+    return withCookies(json({ ...(await usageSummary(ctx, v)), adminAvailable: Boolean(env.ADMIN_PASSPHRASE) }), v.setCookies);
+  }],
+  ['POST', /^\/api\/admin\/login$/, async (req, env) => {
+    const { passphrase } = await readJson<{ passphrase?: string }>(req, 2000);
+    return json({ admin: true }, 200, { 'set-cookie': await adminLogin(usageCtx(env), req, String(passphrase ?? '')) });
+  }],
+  ['POST', /^\/api\/admin\/logout$/, async () => json({ admin: false }, 200, { 'set-cookie': ADMIN_LOGOUT_COOKIE })],
+
+  // Assessment workflow: one allowance covers the extraction and one analysis of that draft (ticket).
   ['POST', /^\/api\/assess\/extract$/, async (req, env) => {
-    const user = await currentUser(env, req);
-    await requireHuman(env, req, Boolean(user));
-    await rateLimit(env, req, 'assess', user?.id);
-    return json(await handleExtract(env, cloudflarePlatform(env), await readJson(req, 80_000)));
+    const body = await readJson(req, 80_000);
+    return aiRoute(req, env, 'assessment', (admin) => handleExtract(env, cloudflarePlatform(env, { admin }), body as never));
   }],
   ['POST', /^\/api\/assess\/analyze$/, async (req, env) => {
+    const body = await readJson<{ ticket?: string }>(req, 120_000);
     const user = await currentUser(env, req);
     await requireHuman(env, req, Boolean(user));
-    await rateLimit(env, req, 'assess', user?.id);
-    return json(await handleAnalyze(env, cloudflarePlatform(env), await readJson(req, 120_000)));
+    const ctx = usageCtx(env);
+    const v = await identify(ctx, req);
+    const ticketed = v.admin || (await redeemTicket(ctx, v, body.ticket));
+    if (!ticketed) await checkAllowance(ctx, v, 'assessment');
+    const out = await handleAnalyze(env, cloudflarePlatform(env, { admin: v.admin }), body as never);
+    return withCookies(json(out), ticketed ? v.setCookies : await commitUsage(ctx, v, 'assessment'));
   }],
 
-  // Copilot
+  // Copilot and live what-if explanations
   ['POST', /^\/api\/copilot$/, async (req, env) => {
-    const user = await currentUser(env, req);
-    await requireHuman(env, req, Boolean(user));
-    await rateLimit(env, req, 'copilot', user?.id);
-    return json(await handleCopilot(env, cloudflarePlatform(env), await readJson(req, 20_000)));
+    const body = await readJson(req, 20_000);
+    return aiRoute(req, env, 'copilot', (admin) => handleCopilot(env, cloudflarePlatform(env, { admin }), body as never));
+  }],
+  ['POST', /^\/api\/simulate$/, async (req, env) => {
+    const body = await readJson(req, 60_000);
+    return aiRoute(req, env, 'simulation', (admin) => handleSimulate(env, cloudflarePlatform(env, { admin }), body as never));
   }],
 
   // Regulation explorer

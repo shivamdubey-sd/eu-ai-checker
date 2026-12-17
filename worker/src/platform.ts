@@ -13,12 +13,12 @@ export interface Platform {
   hybridSearch(query: string, k?: number): Promise<{ chunks: Chunk[]; methods: string[] }>;
 }
 
-export function cloudflarePlatform(env: Env): Platform {
+export function cloudflarePlatform(env: Env, opts: { admin?: boolean } = {}): Platform {
   return {
     name: 'cloudflare',
     cacheGet: (key) => env.CACHE.get(key, 'json'),
     cachePut: (key, value, ttl) => env.CACHE.put(key, value, { expirationTtl: ttl }),
-    budget: (calls) => llmBudget(env, calls),
+    budget: (calls) => llmBudget(env, calls, opts.admin),
     chunksForProvisions: (ids, perId) => chunksForProvisions(env, ids, perId),
     hybridSearch: (q, k) => hybridSearch(env, q, k),
   };

@@ -104,6 +104,7 @@ export async function purgeExpired(env: Env) {
     env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?1`).bind(now),
     env.DB.prepare(`DELETE FROM challenges WHERE expires_at < ?1`).bind(now),
     env.DB.prepare(`DELETE FROM rate_limits WHERE day < ?1`).bind(twoDaysAgo),
+    env.DB.prepare(`DELETE FROM usage_events WHERE ts < ?1`).bind(Date.now() - 2 * 86400_000),
     env.DB.prepare(`DELETE FROM reg_monitor WHERE checked_at < ?1`).bind(new Date(Date.now() - 90 * 86400_000).toISOString()),
   ];
   for (const u of stale.results ?? []) {

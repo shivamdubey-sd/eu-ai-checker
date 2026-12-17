@@ -16,9 +16,10 @@
     "RP_ID": "eu-ai-checker.vercel.app",
     "MODEL_FAST": "claude-haiku-5-5",
     "MODEL_SMART": "claude-sonnet-5-5",
-    "DAILY_LLM_CAP": "600",
-    "PER_IP_DAILY_ASSESS": "25",
-    "PER_IP_DAILY_COPILOT": "40",
+    "DAILY_LLM_CAP": "300",
+    "ADMIN_DAILY_LLM_CAP": "150",
+    "PER_IP_DAILY_ASSESS": "1",
+    "PER_IP_DAILY_COPILOT": "3",
     "RETENTION_DAYS": "365"
   }
   // Secrets (set by CI, never committed): ANTHROPIC_API_KEY, TURNSTILE_SECRET_KEY,

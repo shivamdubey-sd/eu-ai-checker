@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-surface px-3 py-2 rounded z-50">Skip to content</a>
       <div className="hidden lg:block border-r border-line bg-surface">
-      <aside className="flex flex-col gap-6 px-3 py-5 sticky top-0 h-screen overflow-y-auto">
+      <aside className="flex flex-col gap-6 px-3 py-5 sticky top-0 h-screen overflow-y-auto scroll-quiet">
         <Link to="/" className="px-2" aria-label="Proviso – AI Compliance Checker, home">
           <Logo descriptor />
         </Link>
@@ -108,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {open && (
         <div className="lg:hidden fixed inset-0 z-40">
           <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-[280px] bg-surface p-4 overflow-y-auto flex flex-col gap-6">
+          <div className="absolute left-0 top-0 bottom-0 w-[280px] bg-surface p-4 overflow-y-auto scroll-quiet flex flex-col gap-6">
             <div className="flex items-center justify-between">
               <Logo />
               <button onClick={() => setOpen(false)} aria-label="Close menu" className="p-2 rounded hover:bg-neutral-tint">

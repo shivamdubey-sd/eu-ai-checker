@@ -9,7 +9,7 @@ import { HttpError } from './http';
 const cache = new Map<string, { v: unknown; exp: number }>();
 const counters = new Map<string, number>();
 
-export function memoryPlatform(index: Bm25, dailyCap: number): Platform {
+export function memoryPlatform(index: Bm25, dailyCap: number, opts: { admin?: boolean; adminCap?: number } = {}): Platform {
   return {
     name: 'vercel',
     async cacheGet(key) {
@@ -22,10 +22,10 @@ export function memoryPlatform(index: Bm25, dailyCap: number): Platform {
       cache.set(key, { v: JSON.parse(value), exp: Date.now() + ttl * 1000 });
     },
     async budget(calls = 1) {
-      const day = new Date().toISOString().slice(0, 10);
+      const day = `${opts.admin ? 'admin' : 'public'}:${new Date().toISOString().slice(0, 10)}`;
       const n = (counters.get(day) ?? 0) + calls;
       counters.set(day, n);
-      if (n > dailyCap) throw new HttpError(503, 'budget_exhausted', 'The public demo has reached today’s AI usage budget. Sample assessments and the what-if simulator still work.');
+      if (n > (opts.admin ? opts.adminCap ?? 150 : dailyCap)) throw new HttpError(503, 'budget_exhausted', 'The public demo has reached today’s AI usage budget. Sample assessments and the what-if simulator still work.');
     },
     async chunksForProvisions(ids, perId = 2) {
       const out: Chunk[] = [];
