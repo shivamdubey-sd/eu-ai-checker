@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-17T20:03:22.287Z",
-  "commit": "03c21d25cb66165cb66ad9755c8067c2f54f611c",
+  "updatedAt": "2026-12-17T20:08:42.117Z",
+  "commit": "525f26d461751614124287580132f51a68902cd9",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -10,32 +10,48 @@
     "ADMIN_PASSPHRASE": false
   },
   "workerUrl": "https://proviso-api.shivamdubey961.workers.dev",
-  "health": null,
-  "knowledgeBase": null,
+  "health": {
+    "ok": true,
+    "service": "proviso-api",
+    "ai": true,
+    "turnstile": false,
+    "accounts": true
+  },
+  "knowledgeBase": {
+    "meta": {},
+    "counts": {},
+    "monitor": null,
+    "semanticSearch": true
+  },
+  "steps": {
+    "workerSecrets": "success",
+    "kbChunksBefore": "0",
+    "ingest": "failure",
+    "compare": "skipped",
+    "smoke": "success"
+  },
+  "workerSecretNames": [
+    "ANTHROPIC_API_KEY",
+    "SESSION_SECRET"
+  ],
   "logs": {
     "vectorize": [
       " ⛅️ wrangler 4.173.1",
       "────────────────────",
       "🚧 Creating index: 'proviso-ai-act'",
-      "✅ Successfully created a new Vectorize index: 'proviso-ai-act'",
-      "To access your new Vectorize Index in your Worker, add the following snippet to your configuration file:",
-      "{",
-      "  \"vectorize\": [",
-      "    {",
-      "      \"binding\": \"VECTORIZE\",",
-      "      \"index_name\": \"proviso-ai-act\"",
-      "    }",
-      "  ]",
-      "}",
-      "? Would you like Wrangler to add it on your behalf?",
-      "🤖 Using fallback value in non-interactive context: no"
+      "  vectorize.index.duplicate_name - Index name \"proviso-ai-act\" [code: 3002]",
+      "  If you think this is a bug, please open an issue at: \u001b[4mhttps://github.com/cloudflare/workers-sdk/issues/new/choose\u001b[0m",
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-08-18_901.log\""
     ],
     "deploy": [
-      "Worker Startup Time: 19 ms",
+      " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
+      "───────────────────────────────────────────────",
+      "Total Upload: 867.85 KiB / gzip: 175.73 KiB",
+      "Worker Startup Time: 17 ms",
       "Your Worker has access to the following bindings:",
       "Binding                                                            Resource                  ",
-      "env.CACHE ([redacted-id])                       KV Namespace              ",
-      "env.DB (proviso)                                                   D1 Database               ",
+      "env.CACHE (inherited)                                              KV Namespace              ",
+      "env.DB (inherited)                                                 D1 Database               ",
       "env.VECTORS (proviso-ai-act)                                       Vectorize Index           ",
       "env.AI                                                             AI                        ",
       "env.APP_ORIGIN (\"https://eu-ai-checker.vercel.app\")                Environment Variable      ",
@@ -47,42 +63,32 @@
       "env.PER_IP_DAILY_ASSESS (\"1\")                                      Environment Variable      ",
       "env.PER_IP_DAILY_COPILOT (\"3\")                                     Environment Variable      ",
       "env.RETENTION_DAYS (\"365\")                                         Environment Variable      ",
-      "Uploaded proviso-api (4.77 sec)",
-      "\u001b[33m▲ \u001b[43;33m[\u001b[43;30mWARNING\u001b[43;33m]\u001b[0m \u001b[1mBecause 'workers_dev' is not in your wrangler.jsonc, it will be enabled for this deployment by default.\u001b[0m",
-      "  To override this setting, you can disable workers.dev by explicitly setting 'workers_dev = false' in your wrangler.jsonc.",
-      "\u001b[33m▲ \u001b[43;33m[\u001b[43;30mWARNING\u001b[43;33m]\u001b[0m \u001b[1mBecause your 'workers.dev' route is enabled and your 'preview_urls' setting is not in your wrangler.jsonc, Preview URLs will be enabled for this deployment by default.\u001b[0m",
-      "  To override this setting, you can disable Preview URLs by explicitly setting 'preview_urls = false' in your wrangler.jsonc.",
-      "Deployed proviso-api triggers (1.18 sec)",
+      "Uploaded proviso-api (1.96 sec)",
+      "Deployed proviso-api triggers (1.19 sec)",
       "  https://proviso-api.shivamdubey961.workers.dev",
       "  schedule: 17 4 * * *",
-      "Current Version ID: 0795443b-aef3-47bb-834b-92fa0a6ea15b"
+      "Current Version ID: 35f12f30-c59e-4bbf-b661-6dde0d32460d"
     ],
     "migrations": [
-      "│ 0002_usage.sql │",
-      "└────────────────┘",
-      "? About to apply 2 migration(s)",
-      "Your database may not be available to serve requests during the migration, continue?",
-      "🤖 Using fallback value in non-interactive context: yes",
+      " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
+      "───────────────────────────────────────────────",
+      "Resource location: remote ",
+      "✅ No migrations to apply!"
+    ],
+    "ingest": [
+      " ⛅️ wrangler 4.173.1 (update available 4.175.0)",
+      "───────────────────────────────────────────────",
+      "Resource location: remote ",
+      "\u001b[33m▲ \u001b[43;33m[\u001b[43;30mWARNING\u001b[43;33m]\u001b[0m \u001b[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.\u001b[0m",
       "🌀 Executing on remote database proviso (3d81ee53-53dc-40f2-8f72-d27fa399a33f):",
       "🌀 To execute on your local development database, remove the --remote flag from your wrangler command.",
-      "🚣 Executed 16 commands in 2.84ms",
-      "┌────────────────┬────────┐",
-      "│ name           │ status │",
-      "├────────────────┼────────┤",
-      "│ 0001_init.sql  │ ✅     │",
-      "├────────────────┼────────┤",
-      "│ 0002_usage.sql │ 🕒️    │",
-      "└────────────────┴────────┘",
-      "🌀 Executing on remote database proviso (3d81ee53-53dc-40f2-8f72-d27fa399a33f):",
-      "🌀 To execute on your local development database, remove the --remote flag from your wrangler command.",
-      "🚣 Executed 3 commands in 0.50ms",
-      "┌────────────────┬────────┐",
-      "│ name           │ status │",
-      "├────────────────┼────────┤",
-      "│ 0001_init.sql  │ ✅     │",
-      "├────────────────┼────────┤",
-      "│ 0002_usage.sql │ ✅     │",
-      "└────────────────┴────────┘"
-    ]
+      "Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.",
+      "├ Checking if file needs uploading",
+      "│",
+      "🌀 File already uploaded. Processing.",
+      "\u001b[31m✘ \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mUNIQUE constraint failed: provisions.chunk_id: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_PRIMARYKEY)\u001b[0m",
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_20-08-35_120.log\""
+    ],
+    "compare": null
   }
 }
