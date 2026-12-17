@@ -48,7 +48,14 @@ Keyword retrieval (BM25 over the 961-chunk corpus), baseline = no expansion or d
 
 Reading: the tuning lifted the development set but barely moved the held-out set (+1 point recall@5, flat MRR), so the gains were mostly specific to the queries they were designed on. Held-out misses cluster on broad questions ("list of provider obligations", "which systems need a notified body", "date the prohibitions became applicable") where many passages share the vocabulary.
 
-**Keyword vs semantic vs hybrid.** `eval/compare-retrieval.ts` runs in the deploy workflow, where Workers AI is available, and writes `deploy/retrieval-comparison.json` for both sets using the same bge-small-en-v1.5 embeddings that are loaded into Vectorize. It has not produced results yet because the Cloudflare token lacks Workers AI access; this section will be updated with the measured figures.
+**Keyword vs semantic vs hybrid** (`eval/compare-retrieval.ts`, run in the Cloudflare deploy on 17 Dec 2026 with the bge-small-en-v1.5 embeddings loaded into Vectorize; results in `deploy/retrieval-comparison.json`):
+
+| Set | Keyword (BM25) | Semantic | Hybrid, equal-weight RRF | Keyword-led + semantic backfill (now in production) |
+|---|---|---|---|---|
+| Dev (30): recall@5 / recall@8 / MRR | 93% / 93% / 0.81 | 83% / 87% / 0.56 | 80% / 100% / 0.53 | 93% / 97% / 0.81 |
+| Held-out (84): recall@5 / recall@8 / MRR | 93% / 95% / 0.74 | 71% / 79% / 0.51 | 89% / 96% / 0.60 | 93% / 95% / 0.74 |
+
+Semantic retrieval with a small general-purpose embedding model was clearly worse on this legal corpus, and fusing it with equal weight made keyword results worse rather than better. Equal-weight fusion does find slightly more at depth 8 (held-out 96% vs 95%), but it pushes the best passage down the list (MRR 0.60 vs 0.74), which matters for search results people read. The Worker originally used that equal-weight hybrid; it now keeps the keyword order and lets semantic search add at most two passages keyword search missed. On these sets that matches keyword ranking at the top and adds a little at depth 8 on the dev set; the difference between strategies at depth 8 is one or two queries, so it is not a strong result either way. A larger or legal-domain embedding model may change this; it was not tested because it would add cost.
 
 ## 4. Live checks
 
