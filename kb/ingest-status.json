@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-17T21:18:04.743Z",
+  "outcome": "success",
+  "version": "20260727",
+  "log": [
+    "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02024R1689-20260727 -> HTTP 200, 850467 bytes, document markers found",
+    "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng -> HTTP 200, 1529211 bytes, document markers found"
+  ]
+}
