@@ -115,3 +115,30 @@ export function validateAssessment(
 function clamp(n: number) {
   return Math.max(1, Math.min(3, Math.round(Number(n) || 1)));
 }
+
+// ---- What-if explanations: the summary must agree with the engine ----
+
+const CATEGORY_WORDS: [RegExp, string][] = [
+  [/\bprohibited\b/i, 'prohibited'],
+  [/\bhigh[- ]risk\b/i, 'high_risk'],
+  [/\b(limited[- ]risk|transparency[- ]risk)\b/i, 'transparency'],
+  [/\bminimal[- ]risk\b/i, 'minimal'],
+  [/\bout of scope\b/i, 'out_of_scope'],
+];
+
+export function mentionedCategories(text: string): string[] {
+  return CATEGORY_WORDS.filter(([re]) => re.test(text)).map(([, c]) => c);
+}
+
+const ASSERT = String.raw`\b(?:makes?|making|keeps?|remains?|stays?|is still|still|is now|becomes?|would be|will be|is classified as|is)\s+(?:the system\s+|it\s+|this system\s+)?(?:an?\s+)?`;
+
+/** A summary contradicts the engine if it names a category the engine did not produce, or, when the
+ *  category changed, asserts that the system is (still) in the old category. "No longer high-risk" is fine. */
+export function contradictsEngine(summary: string, before: string, after: string): boolean {
+  const allowed = new Set([before, after]);
+  if (mentionedCategories(summary).some((c) => !allowed.has(c))) return true;
+  if (before === after) return false;
+  const words = CATEGORY_WORDS.find(([, c]) => c === before)?.[0].source.replace(/^\\b|\\b$/g, '');
+  if (!words) return false;
+  return new RegExp(`${ASSERT}${words}`, 'i').test(summary.replace(/\bno longer\b|\bnot\b/gi, '#'));
+}

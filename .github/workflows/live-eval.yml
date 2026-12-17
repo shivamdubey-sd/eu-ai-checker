@@ -1,0 +1,34 @@
+name: Live AI evaluation
+# Runs eval/live-eval.ts against the production API with real model calls (about 50 calls, well under
+# a dollar), signed in as administrator via the ADMIN_PASSPHRASE secret, and commits
+# eval/live-results.json. Triggered manually or by changing eval/live-trigger.txt on main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['eval/live-trigger.txt']
+permissions:
+  contents: write
+concurrency: live-eval
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    env:
+      ADMIN_PASSPHRASE: ${{ secrets.ADMIN_PASSPHRASE }}
+      PROVISO_URL: https://eu-ai-checker.vercel.app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Run live evaluation
+        run: |
+          if [ -z "$ADMIN_PASSPHRASE" ]; then echo "ADMIN_PASSPHRASE secret is not set" > eval/live-status.txt; exit 0; fi
+          npx tsx eval/live-eval.ts 2>&1 | tee eval/live-status.txt
+      - name: Commit results
+        run: |
+          git config user.name "proviso-bot"
+          git config user.email "proviso-bot@users.noreply.github.com"
+          git add eval/live-results.json eval/live-status.txt 2>/dev/null || git add eval/live-status.txt
+          git commit -m "chore(eval): live evaluation results [skip ci]" || exit 0
+          git pull --rebase -q && git push

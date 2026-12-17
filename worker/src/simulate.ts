@@ -1,6 +1,6 @@
 import { classify } from '../../shared/engine/classify';
 import type { Facts } from '../../shared/engine/types';
-import { checkCitations } from '../../shared/engine/validation';
+import { checkCitations, contradictsEngine } from '../../shared/engine/validation';
 import type { TraceStep } from './assess';
 import type { Env } from './env';
 import { HttpError, sha256Hex } from './http';
@@ -87,10 +87,7 @@ export async function handleSimulate(env: Env, p: Platform, body: SimulateBody) 
 
   // Guardrail: the summary may only name the categories the engine computed.
   let summary = String(call.output.summary ?? '').slice(0, 600);
-  const named = mentionedCategories(summary);
-  const allowed = new Set<string>([d.before.category, d.after.category]);
-  // Any category named must be one the engine produced, and a summary that names categories must name the outcome.
-  const contradicts = named.some((c) => !allowed.has(c)) || (named.length > 0 && !named.includes(d.after.category));
+  const contradicts = contradictsEngine(summary, d.before.category, d.after.category);
   if (contradicts) summary = `The rule engine classifies the changed system as ${d.after.category.replace(/_/g, ' ')} (previously ${d.before.category.replace(/_/g, ' ')}). The model’s summary named a different category and was withheld.`;
   trace.push({ id: 'consistency', label: 'Check against the rule engine', kind: 'validation', status: contradicts ? 'warn' : 'ok', detail: contradicts ? 'Summary contradicted the engine’s category and was replaced.' : 'Summary is consistent with the engine’s categories.', ms: 0 });
 
@@ -112,16 +109,4 @@ export async function handleSimulate(env: Env, p: Platform, body: SimulateBody) 
 
 function strip(d: ReturnType<typeof simulationDelta>) {
   return { before: d.before, after: d.after, added: d.added.map((o) => ({ id: o.id, title: o.title })), removed: d.removed.map((o) => ({ id: o.id, title: o.title })) };
-}
-
-const CATEGORY_WORDS: [RegExp, string][] = [
-  [/\bprohibited\b/i, 'prohibited'],
-  [/\bhigh[- ]risk\b/i, 'high_risk'],
-  [/\b(limited[- ]risk|transparency[- ]risk)\b/i, 'transparency'],
-  [/\bminimal[- ]risk\b/i, 'minimal'],
-  [/\bout of scope\b/i, 'out_of_scope'],
-];
-
-export function mentionedCategories(text: string): string[] {
-  return CATEGORY_WORDS.filter(([re]) => re.test(text)).map(([, c]) => c);
 }

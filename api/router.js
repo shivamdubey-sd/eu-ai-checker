@@ -940,16 +940,35 @@ function validateAssessment(draft, ctx) {
     return { ...k, chunk_ids: ids };
   });
   const text = `${draft.executive_summary} ${draft.classification_explanation}`;
-  const contradictsEngine = (CONTRADICTIONS[ctx.category] ?? []).some((re) => re.test(text));
-  if (contradictsEngine) issues.push(`narrative contradicts the engine category "${ctx.category}"`);
+  const contradictsEngine2 = (CONTRADICTIONS[ctx.category] ?? []).some((re) => re.test(text));
+  if (contradictsEngine2) issues.push(`narrative contradicts the engine category "${ctx.category}"`);
   if (!draft.executive_summary?.trim()) issues.push("executive_summary is empty");
   return {
     cleaned: { ...draft, gaps, remediation, risks, key_points, limitations: (draft.limitations ?? []).slice(0, 4) },
-    report: { issues, removed, contradictsEngine }
+    report: { issues, removed, contradictsEngine: contradictsEngine2 }
   };
 }
 function clamp(n) {
   return Math.max(1, Math.min(3, Math.round(Number(n) || 1)));
+}
+var CATEGORY_WORDS = [
+  [/\bprohibited\b/i, "prohibited"],
+  [/\bhigh[- ]risk\b/i, "high_risk"],
+  [/\b(limited[- ]risk|transparency[- ]risk)\b/i, "transparency"],
+  [/\bminimal[- ]risk\b/i, "minimal"],
+  [/\bout of scope\b/i, "out_of_scope"]
+];
+function mentionedCategories(text) {
+  return CATEGORY_WORDS.filter(([re]) => re.test(text)).map(([, c]) => c);
+}
+var ASSERT = String.raw`\b(?:makes?|making|keeps?|remains?|stays?|is still|still|is now|becomes?|would be|will be|is classified as|is)\s+(?:the system\s+|it\s+|this system\s+)?(?:an?\s+)?`;
+function contradictsEngine(summary, before, after) {
+  const allowed = /* @__PURE__ */ new Set([before, after]);
+  if (mentionedCategories(summary).some((c) => !allowed.has(c))) return true;
+  if (before === after) return false;
+  const words = CATEGORY_WORDS.find(([, c]) => c === before)?.[0].source.replace(/^\\b|\\b$/g, "");
+  if (!words) return false;
+  return new RegExp(`${ASSERT}${words}`, "i").test(summary.replace(/\bno longer\b|\bnot\b/gi, "#"));
 }
 
 // worker/src/http.ts
@@ -1761,9 +1780,7 @@ ${formatExcerpts(chunks, 1600)}`;
   const rejected = drivers.length - verified.length;
   trace.push({ id: "verify", label: "Verify citations", kind: "validation", status: rejected ? "warn" : "ok", detail: `${verified.length} of ${drivers.length} drivers verified word-for-word${rejected ? `; ${rejected} removed` : ""}.`, ms: Date.now() - t });
   let summary = String(call.output.summary ?? "").slice(0, 600);
-  const named = mentionedCategories(summary);
-  const allowed = /* @__PURE__ */ new Set([d.before.category, d.after.category]);
-  const contradicts = named.some((c) => !allowed.has(c)) || named.length > 0 && !named.includes(d.after.category);
+  const contradicts = contradictsEngine(summary, d.before.category, d.after.category);
   if (contradicts) summary = `The rule engine classifies the changed system as ${d.after.category.replace(/_/g, " ")} (previously ${d.before.category.replace(/_/g, " ")}). The model\u2019s summary named a different category and was withheld.`;
   trace.push({ id: "consistency", label: "Check against the rule engine", kind: "validation", status: contradicts ? "warn" : "ok", detail: contradicts ? "Summary contradicted the engine\u2019s category and was replaced." : "Summary is consistent with the engine\u2019s categories.", ms: 0 });
   const out = {
@@ -1783,16 +1800,6 @@ ${formatExcerpts(chunks, 1600)}`;
 }
 function strip(d) {
   return { before: d.before, after: d.after, added: d.added.map((o) => ({ id: o.id, title: o.title })), removed: d.removed.map((o) => ({ id: o.id, title: o.title })) };
-}
-var CATEGORY_WORDS = [
-  [/\bprohibited\b/i, "prohibited"],
-  [/\bhigh[- ]risk\b/i, "high_risk"],
-  [/\b(limited[- ]risk|transparency[- ]risk)\b/i, "transparency"],
-  [/\bminimal[- ]risk\b/i, "minimal"],
-  [/\bout of scope\b/i, "out_of_scope"]
-];
-function mentionedCategories(text) {
-  return CATEGORY_WORDS.filter(([re]) => re.test(text)).map(([, c]) => c);
 }
 
 // worker/src/usage.ts

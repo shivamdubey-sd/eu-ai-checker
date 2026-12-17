@@ -93,6 +93,16 @@ jobs:
           (cd worker && npx wrangler d1 execute proviso --remote --file=../build/corpus.sql)
           node scripts/embed-corpus.mjs
           (cd worker && npx wrangler vectorize upsert proviso-ai-act --file=../build/vectors.ndjson)
+      - name: Compare keyword, semantic and hybrid retrieval (dev and held-out sets)
+        if: steps.secrets.outputs.cf == 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p build
+          if [ ! -f build/vectors.ndjson ]; then
+            node -e "const fs=require('fs');fs.writeFileSync('build/corpus.json',JSON.stringify(JSON.parse(fs.readFileSync('kb/corpus.json','utf8')).chunks))"
+            node scripts/embed-corpus.mjs
+          fi
+          npx tsx eval/compare-retrieval.ts
       - name: Smoke test
         if: steps.secrets.outputs.cf == 'true'
         run: |
@@ -111,6 +121,6 @@ jobs:
           "
           git config user.name "proviso-deploy-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add deploy/status.json
+          git add deploy/status.json deploy/retrieval-comparison.json 2>/dev/null || git add deploy/status.json
           git commit -m "chore(deploy): update API deploy status [skip ci]" || exit 0
           git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -86,7 +86,7 @@ export default function Simulator() {
   useEffect(() => {
     setExplain(null);
     setExplainErr(null);
-  }, [facts, base]);
+  }, [facts, baseId]);
 
   async function runExplain() {
     setExplaining(true);
