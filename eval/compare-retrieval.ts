@@ -34,14 +34,23 @@ function hybrid(q: string, qv: number[], k: number) {
   for (const list of [semantic(qv, k + 4), bm25.search(q, k + 4)]) list.forEach((c, i) => { byId.set(c.chunk_id, c); score.set(c.chunk_id, (score.get(c.chunk_id) ?? 0) + 1 / (60 + i)); });
   return diversify([...score.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => byId.get(id)!), k);
 }
+// Production strategy (worker/src/retrieval.ts): keyword order kept for k-2 slots, then up to two
+// semantic passages keyword missed, then keyword top-up.
+function keywordLed(q: string, qv: number[], k: number) {
+  const per = new Map<string, number>(); const seen = new Set<string>(); const out: Chunk[] = [];
+  const take = (c: Chunk, limit: number) => { if (seen.has(c.chunk_id) || out.length >= limit) return; const n = per.get(c.provision_id) ?? 0; if (n >= 2) return; per.set(c.provision_id, n + 1); seen.add(c.chunk_id); out.push(c); };
+  const kw = bm25.search(q, k + 4); const sem = semantic(qv, k);
+  for (const c of kw) take(c, k - 2); for (const c of sem) take(c, k); for (const c of kw) take(c, k);
+  return out;
+}
 function metrics(items: Item[], ranked: string[][]) {
-  let h1 = 0, h5 = 0, rr = 0;
-  items.forEach((it, i) => { const rank = ranked[i].findIndex((p) => it.expect.includes(p)); if (rank === 0) h1++; if (rank >= 0 && rank < 5) h5++; if (rank >= 0) rr += 1 / (rank + 1); });
+  let h1 = 0, h5 = 0, h8 = 0, rr = 0;
+  items.forEach((it, i) => { const rank = ranked[i].findIndex((p) => it.expect.includes(p)); if (rank === 0) h1++; if (rank >= 0 && rank < 5) h5++; if (rank >= 0 && rank < 8) h8++; if (rank >= 0) rr += 1 / (rank + 1); });
   const n = items.length;
-  return { queries: n, recallAt1: Math.round((h1 / n) * 100), recallAt5: Math.round((h5 / n) * 100), mrr: Number((rr / n).toFixed(2)) };
+  return { queries: n, recallAt1: Math.round((h1 / n) * 100), recallAt5: Math.round((h5 / n) * 100), recallAt8: Math.round((h8 / n) * 100), mrr: Number((rr / n).toFixed(2)) };
 }
 
-const result: Record<string, unknown> = { generatedAt: new Date().toISOString(), embeddingModel: '@cf/baai/bge-small-en-v1.5', corpusChunks: chunks.length, embeddedChunks: withVec.length };
+const result: Record<string, unknown> = { note: 'recall@8 matters most: Copilot and analysis receive 8 passages.', generatedAt: new Date().toISOString(), embeddingModel: '@cf/baai/bge-small-en-v1.5', corpusChunks: chunks.length, embeddedChunks: withVec.length };
 for (const [split, items] of Object.entries(sets)) {
   const qv = await embed(items.map((i) => i.q));
   const ids = (l: Chunk[]) => l.map((c) => c.provision_id);
@@ -49,6 +58,7 @@ for (const [split, items] of Object.entries(sets)) {
     keyword: metrics(items, items.map((i) => ids(bm25.search(i.q, 10)))),
     semantic: metrics(items, items.map((_, j) => ids(semantic(qv[j], 10)))),
     hybrid: metrics(items, items.map((i, j) => ids(hybrid(i.q, qv[j], 10)))),
+    keywordLedBackfill: metrics(items, items.map((i, j) => ids(keywordLed(i.q, qv[j], 8)))),
   };
 }
 fs.mkdirSync('deploy', { recursive: true });

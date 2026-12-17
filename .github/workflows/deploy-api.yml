@@ -6,6 +6,8 @@ on:
   push:
     branches: [main, v2-platform]
     paths: ['worker/**', 'shared/**', 'scripts/**', 'kb/**', 'deploy/trigger.txt', '.github/workflows/deploy-api.yml']
+  schedule:
+    - cron: '41 5 * * *' # daily: picks up newly added secrets and catches token problems early
   workflow_dispatch:
     inputs:
       reingest:
@@ -101,7 +103,7 @@ jobs:
           (cd worker && npx wrangler vectorize upsert proviso-ai-act --file=../build/vectors.ndjson)
       - name: Compare keyword, semantic and hybrid retrieval (dev and held-out sets)
         id: compare
-        if: steps.secrets.outputs.cf == 'true'
+        if: steps.secrets.outputs.cf == 'true' && github.event_name != 'schedule'
         continue-on-error: true
         shell: bash
         run: |

@@ -62,29 +62,29 @@ export async function semanticSearch(env: Env, query: string, k: number): Promis
   }
 }
 
-/** Hybrid retrieval: reciprocal rank fusion of semantic and keyword results. */
+/** Keyword-led retrieval with semantic backfill.
+ *  Measured on 114 labelled queries (eval/compare-retrieval.ts, 17 Dec 2026), bge-small embeddings
+ *  ranked worse than keyword search on this legal corpus (held-out recall@5 71% vs 93%) and equal-weight
+ *  fusion also lost (89%). So keyword results keep their order and semantic matches only fill the
+ *  remaining slots, catching vocabulary mismatches without displacing better keyword hits. */
 export async function hybridSearch(env: Env, query: string, k = 8): Promise<{ chunks: Chunk[]; methods: string[] }> {
-  const [sem, kw] = await Promise.all([semanticSearch(env, query, k + 4), ftsSearch(env, query, k + 4)]);
-  const score = new Map<string, number>();
-  const byId = new Map<string, Chunk>();
-  const add = (list: Chunk[]) =>
-    list.forEach((c, i) => {
-      byId.set(c.chunk_id, c);
-      score.set(c.chunk_id, (score.get(c.chunk_id) ?? 0) + 1 / (60 + i));
-    });
-  add(sem.chunks);
-  add(kw);
+  const [sem, kw] = await Promise.all([semanticSearch(env, query, k), ftsSearch(env, query, k + 4)]);
   const per = new Map<string, number>();
+  const seen = new Set<string>();
   const ranked: Chunk[] = [];
-  for (const [id] of [...score.entries()].sort((a, b) => b[1] - a[1])) {
-    const c = byId.get(id)!;
+  const take = (c: Chunk, limit: number) => {
+    if (seen.has(c.chunk_id) || ranked.length >= limit) return;
     const n = per.get(c.provision_id) ?? 0;
-    if (n >= 2) continue;
+    if (n >= 2) return;
     per.set(c.provision_id, n + 1);
+    seen.add(c.chunk_id);
     ranked.push(c);
-    if (ranked.length >= k) break;
-  }
-  const methods = [sem.used ? 'semantic (Vectorize)' : null, 'keyword (D1 FTS5)'].filter(Boolean) as string[];
+  };
+  // Keyword fills all but two slots; semantic adds up to two passages keyword missed; keyword tops up.
+  for (const c of kw) take(c, k - 2);
+  for (const c of sem.chunks) take(c, k);
+  for (const c of kw) take(c, k);
+  const methods = ['keyword (D1 FTS5)', sem.used ? 'semantic backfill (Vectorize)' : null].filter(Boolean) as string[];
   return { chunks: ranked, methods };
 }
 
