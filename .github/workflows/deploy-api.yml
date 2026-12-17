@@ -4,7 +4,7 @@ name: Deploy API (Cloudflare)
 # Writes deploy/status.json (no secret values) back to the branch so deployment can be verified.
 on:
   push:
-    branches: [main, v2-platform]
+    branches: [main] # production only; v2-platform is covered by CI
     paths: ['worker/**', 'shared/**', 'scripts/**', 'kb/**', 'deploy/trigger.txt', '.github/workflows/deploy-api.yml']
   schedule:
     - cron: '41 5 * * *' # daily: picks up newly added secrets and catches token problems early
