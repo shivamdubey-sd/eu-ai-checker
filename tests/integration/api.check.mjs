@@ -26,8 +26,19 @@ async function test(name, fn) {
   try { await fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name, e.message]); }
 }
 
-const health = await (await fetch(BASE + '/api/health')).json();
-const VERCEL = health.platform === 'vercel';
+const publicHealth = await (await fetch(BASE + '/api/health')).json();
+const health = { ...publicHealth };
+// Public health hides runtime details; the accounts flag tells the two runtimes apart.
+const VERCEL = health.accounts === false;
+health.platform = VERCEL ? 'vercel' : 'cloudflare';
+await test('public health exposes no runtime details', async () => {
+  for (const k of ['platform', 'semanticSearch', 'knowledgeBase', 'time']) assert.ok(!(k in publicHealth), `health leaks ${k}`);
+});
+await test('internal page is admin-only (server-enforced)', async () => {
+  const r = await call('/api/admin/about');
+  assert.equal(r.status, 403);
+  assert.ok(!JSON.stringify(r.json).includes('Agentic workflow'));
+});
 await test('rejects foreign origin', async () => {
   const r = await call('/api/verify-human', { method: 'POST', body: { token: 'x' }, origin: 'https://evil.example' });
   assert.equal(r.status, 403);
@@ -65,7 +76,8 @@ await test('extract: HR tool -> high-risk via rules, hallucinated evidence dropp
   const v = hr.trace.find((t) => t.id === 'validate_extract');
   assert.match(v.detail, /1 unverifiable quotes discarded/);
   assert.ok(!Object.values(hr.meta).some((m) => m.evidence === 'this quote does not exist in the text'));
-  assert.ok(hr.trace.some((t) => t.kind === 'llm' && t.costUsd > 0));
+  assert.ok(hr.trace.some((t) => t.kind === 'llm'), 'visitors still see that a model step ran');
+  assert.ok(!JSON.stringify(hr).match(/"(model|costUsd|tokens|ms)":/), 'visitor responses carry no model, cost, token or latency details');
 });
 await test('visitor allowance: second assessment refused with a clear message', async () => {
   assert.ok(hr?.ticket, 'extract returns an assessment ticket');
@@ -114,6 +126,11 @@ await test('admin: wrong passphrase refused, right one lifts visitor limits', as
   assert.equal(ok.status, 200, JSON.stringify(ok.json));
   const u = await call('/api/usage');
   assert.equal(u.json.admin, true);
+  const about = await call('/api/admin/about');
+  assert.equal(about.status, 200);
+  assert.ok(about.json.html.includes('Agentic workflow') || about.json.toc.some(([, t]) => t === 'Agentic workflow'));
+  const h = await call('/api/health');
+  assert.ok(h.json.platform, 'admin sees runtime details');
 });
 await test('extract: identical text served from cache', async () => {
   const r = await call('/api/assess/extract', { method: 'POST', body: { description: 'We built TalentRank, sold to EU employers. It parses CVs and ranks applicants for recruiters. Run: ' + MODE } });

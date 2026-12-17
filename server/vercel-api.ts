@@ -13,7 +13,9 @@ import { HttpError, checkOrigin } from '../worker/src/http';
 import { Bm25, memoryPlatform, memoryRegulation } from '../worker/src/memory';
 import type { Chunk } from '../worker/src/retrieval';
 import { handleSimulate } from '../worker/src/simulate';
-import { ADMIN_LOGOUT_COOKIE, adminLogin, checkAllowance, commitUsage, identify, issueTicket, memoryUsageStore, redeemTicket, usageSummary, type UsageContext } from '../worker/src/usage';
+import { ABOUT_HTML, ABOUT_TOC } from '../worker/src/internal-content.generated';
+import { redactForVisitor } from '../worker/src/redact';
+import { ADMIN_LOGOUT_COOKIE, adminLogin, isAdmin, checkAllowance, commitUsage, identify, issueTicket, memoryUsageStore, redeemTicket, usageSummary, type UsageContext } from '../worker/src/usage';
 import { createHash } from 'node:crypto';
 
 
@@ -131,13 +133,21 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
     const k = knowledgeBase();
     const plat = (admin: boolean) => memoryPlatform(k?.index ?? new Bm25([]), Number(env.DAILY_LLM_CAP), { admin });
 
-    if (method === 'GET' && p === '/api/health') return send(res, 200, { ok: true, service: 'proviso-api', platform: 'vercel', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(process.env.TURNSTILE_SECRET_KEY), semanticSearch: false, knowledgeBase: k ? k.index.chunks.length : 0, time: new Date().toISOString() });
+    const webReq = new Request('https://local' + p, { method, headers: { cookie: String(req.headers.cookie ?? ''), 'x-forwarded-for': ip } });
+    if (method === 'GET' && p === '/api/health') {
+      const pub = { ok: true, service: 'proviso-api', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(process.env.TURNSTILE_SECRET_KEY), accounts: false };
+      if (!(await isAdmin(usage, webReq))) return send(res, 200, pub);
+      return send(res, 200, { ...pub, platform: 'vercel', semanticSearch: false, knowledgeBase: k ? k.index.chunks.length : 0, time: new Date().toISOString() });
+    }
+    if (method === 'GET' && p === '/api/admin/about') {
+      if (!(await isAdmin(usage, webReq))) throw new HttpError(403, 'admin_only', 'This page is available to the administrator only.');
+      return send(res, 200, { toc: ABOUT_TOC, html: ABOUT_HTML, runtime: { platform: 'vercel', semanticSearch: false } });
+    }
     if (method === 'POST' && p === '/api/verify-human') {
       const b = (await readBody(req, 4000)) as { token?: string };
       await verifyTurnstile(String(b.token ?? ''), ip);
       return send(res, 200, { ok: true });
     }
-    const webReq = new Request('https://local' + p, { method, headers: { cookie: String(req.headers.cookie ?? ''), 'x-forwarded-for': ip } });
     if (method === 'GET' && p === '/api/usage') {
       const v = await identify(usage, webReq);
       return send(res, 200, { ...(await usageSummary(usage, v)), adminAvailable: Boolean(env.ADMIN_PASSPHRASE) }, v.setCookies);
@@ -151,7 +161,8 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
       const v = await identify(usage, webReq);
       await checkAllowance(usage, v, 'assessment');
       const out = await handleExtract(env, plat(v.admin), (await readBody(req, 80_000)) as never);
-      return send(res, 200, { ...out, ticket: await issueTicket(usage, v) }, await commitUsage(usage, v, 'assessment'));
+      const body = { ...out, ticket: await issueTicket(usage, v) };
+      return send(res, 200, v.admin ? body : redactForVisitor(body), await commitUsage(usage, v, 'assessment'));
     }
     if (method === 'POST' && p === '/api/assess/analyze') {
       const v = await identify(usage, webReq);
@@ -159,19 +170,19 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
       const ticketed = v.admin || (await redeemTicket(usage, v, body.ticket));
       if (!ticketed) await checkAllowance(usage, v, 'assessment');
       const out = await handleAnalyze(env, plat(v.admin), body as never);
-      return send(res, 200, out, ticketed ? v.setCookies : await commitUsage(usage, v, 'assessment'));
+      return send(res, 200, v.admin ? out : redactForVisitor(out), ticketed ? v.setCookies : await commitUsage(usage, v, 'assessment'));
     }
     if (method === 'POST' && p === '/api/copilot') {
       const v = await identify(usage, webReq);
       await checkAllowance(usage, v, 'copilot');
       const out = await handleCopilot(env, plat(v.admin), (await readBody(req, 20_000)) as never);
-      return send(res, 200, out, await commitUsage(usage, v, 'copilot'));
+      return send(res, 200, v.admin ? out : redactForVisitor(out), await commitUsage(usage, v, 'copilot'));
     }
     if (method === 'POST' && p === '/api/simulate') {
       const v = await identify(usage, webReq);
       await checkAllowance(usage, v, 'simulation');
       const out = await handleSimulate(env, plat(v.admin), (await readBody(req, 60_000)) as never);
-      return send(res, 200, out, await commitUsage(usage, v, 'simulation'));
+      return send(res, 200, v.admin ? out : redactForVisitor(out), await commitUsage(usage, v, 'simulation'));
     }
     if (p.startsWith('/api/regulation/')) {
       if (!k) throw new HttpError(503, 'kb_unavailable', 'The regulation knowledge base is not loaded on this deployment.');

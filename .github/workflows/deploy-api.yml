@@ -61,6 +61,7 @@ jobs:
         working-directory: worker
         run: npx wrangler d1 migrations apply proviso --remote 2>&1 | tee /tmp/log-migrations.txt
       - name: Set Worker secrets
+        id: workersecrets
         if: steps.secrets.outputs.cf == 'true'
         working-directory: worker
         env:
@@ -74,6 +75,7 @@ jobs:
           if [ -n "$N" ]; then printf '%s' "$N" | npx wrangler secret put N8N_WEBHOOK_URL; fi
           if [ -n "$P" ]; then printf '%s' "$P" | npx wrangler secret put ADMIN_PASSPHRASE; fi
           if ! npx wrangler secret list | grep -q SESSION_SECRET; then openssl rand -hex 32 | npx wrangler secret put SESSION_SECRET; fi
+          npx wrangler secret list 2>&1 | grep -o '"name": "[A-Z_]*"' | sed 's/"name": //' > /tmp/log-secret-names.txt || true
       - name: Knowledge base status
         if: steps.secrets.outputs.cf == 'true'
         id: kb
@@ -82,8 +84,12 @@ jobs:
           N=$(npx wrangler d1 execute proviso --remote --json --command "SELECT COUNT(*) AS n FROM provisions" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s)[0].results[0].n)}catch{console.log(0)}})")
           echo "chunks=$N" >> $GITHUB_OUTPUT
       - name: Ingest AI Act from EUR-Lex
+        id: ingest
         if: steps.secrets.outputs.cf == 'true' && (steps.kb.outputs.chunks == '0' || inputs.reingest)
+        shell: bash
         run: |
+          set -o pipefail
+          exec > >(tee /tmp/log-ingest.txt) 2>&1
           mkdir -p build
           if [ -f kb/corpus.json ]; then
             node -e "import('./scripts/eurlex-parser.mjs').then(m=>{const fs=require('fs');const d=JSON.parse(fs.readFileSync('kb/corpus.json','utf8'));fs.writeFileSync('build/corpus.json',JSON.stringify(d.chunks));fs.writeFileSync('build/corpus.sql',m.toSql(d.chunks,d.meta))})"
@@ -94,9 +100,12 @@ jobs:
           node scripts/embed-corpus.mjs
           (cd worker && npx wrangler vectorize upsert proviso-ai-act --file=../build/vectors.ndjson)
       - name: Compare keyword, semantic and hybrid retrieval (dev and held-out sets)
+        id: compare
         if: steps.secrets.outputs.cf == 'true'
         continue-on-error: true
+        shell: bash
         run: |
+          exec > >(tee /tmp/log-compare.txt) 2>&1
           mkdir -p build
           if [ ! -f build/vectors.ndjson ]; then
             node -e "const fs=require('fs');fs.writeFileSync('build/corpus.json',JSON.stringify(JSON.parse(fs.readFileSync('kb/corpus.json','utf8')).chunks))"
@@ -104,20 +113,23 @@ jobs:
           fi
           npx tsx eval/compare-retrieval.ts
       - name: Smoke test
-        if: steps.secrets.outputs.cf == 'true'
+        id: smoke
+        if: always() && steps.secrets.outputs.cf == 'true'
         run: |
           sleep 5
           curl -sf "${{ steps.deploy.outputs.url }}/api/health" | tee /tmp/health.json
           curl -sf "${{ steps.deploy.outputs.url }}/api/regulation/status" | tee /tmp/kb.json || echo '{}' > /tmp/kb.json
       - name: Write deploy status back to the branch
         if: always()
+        env:
+          OUTCOMES: '{"workerSecrets":"${{ steps.workersecrets.outcome }}","kbChunksBefore":"${{ steps.kb.outputs.chunks }}","ingest":"${{ steps.ingest.outcome }}","compare":"${{ steps.compare.outcome }}","smoke":"${{ steps.smoke.outcome }}"}'
         run: |
           mkdir -p deploy
           node -e "
             const fs=require('fs');
             const r=(f)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
             const tail=(f)=>{try{return fs.readFileSync(f,'utf8').split('\n').filter(l=>l.trim()&&!/token|secret|key=|account/i.test(l)).map(l=>l.replace(/\b[0-9a-f]{32}\b/g,'[redacted-id]')).slice(-25)}catch{return null}};
-            fs.writeFileSync('deploy/status.json', JSON.stringify({updatedAt:new Date().toISOString(), commit:process.env.GITHUB_SHA, secretsPresent:r('/tmp/secrets.json'), workerUrl:'${{ steps.deploy.outputs.url }}'||null, health:r('/tmp/health.json'), knowledgeBase:r('/tmp/kb.json'), logs:{vectorize:tail('/tmp/log-vectorize.txt'), deploy:tail('/tmp/log-deploy.txt'), migrations:tail('/tmp/log-migrations.txt')}}, null, 2)+'\n');
+            fs.writeFileSync('deploy/status.json', JSON.stringify({updatedAt:new Date().toISOString(), commit:process.env.GITHUB_SHA, secretsPresent:r('/tmp/secrets.json'), workerUrl:'${{ steps.deploy.outputs.url }}'||null, health:r('/tmp/health.json'), knowledgeBase:r('/tmp/kb.json'), steps:JSON.parse(process.env.OUTCOMES), workerSecretNames:(()=>{try{return fs.readFileSync('/tmp/log-secret-names.txt','utf8').split('\n').map(x=>x.replace(/[^A-Z_]/g,'')).filter(Boolean)}catch{return null}})(), logs:{vectorize:tail('/tmp/log-vectorize.txt'), deploy:tail('/tmp/log-deploy.txt'), migrations:tail('/tmp/log-migrations.txt'), ingest:tail('/tmp/log-ingest.txt'), compare:tail('/tmp/log-compare.txt')}}, null, 2)+'\n');
           "
           git config user.name "proviso-deploy-bot"
           git config user.email "actions@users.noreply.github.com"

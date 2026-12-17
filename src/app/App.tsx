@@ -19,10 +19,12 @@ const Updates = lazy(() => import('@/pages/Updates'));
 const Audit = lazy(() => import('@/pages/Audit'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
+const Admin = lazy(() => import('@/pages/Admin'));
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, 'Proviso – AI Compliance Checker | AI-Powered Regulatory Intelligence'],
   [/^\/about/, 'Behind the product | Proviso – AI Compliance Checker'],
+  [/^\/admin/, 'Administrator | Proviso – AI Compliance Checker'],
   [/^\/app\/assess/, 'New assessment | Proviso – AI Compliance Checker'],
   [/^\/app\/systems/, 'AI systems | Proviso – AI Compliance Checker'],
   [/^\/app\/simulator/, 'What-if simulator | Proviso – AI Compliance Checker'],
@@ -64,6 +66,7 @@ export function App() {
       <Route path="/app/updates" element={<Updates />} />
       <Route path="/app/audit" element={<Audit />} />
       <Route path="/app/settings" element={<Settings />} />
+      <Route path="/admin" element={<Admin />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

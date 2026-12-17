@@ -16,6 +16,8 @@ jobs:
       - run: cd worker && npm ci
       - name: Typecheck (app, shared engine, Vercel API, worker)
         run: npm run typecheck
+      - name: Admin-only content is up to date
+        run: npm run check:internal
       - name: Vercel API bundle is up to date
         run: npm run check:api-bundle
       - name: Unit tests and rule-engine evaluation

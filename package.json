@@ -11,7 +11,9 @@
     "eval": "node --experimental-strip-types eval/run-rules-eval.ts",
     "typecheck": "tsc -p tsconfig.json && tsc --noEmit -p server && cd worker && npx tsc --noEmit -p .",
     "build:api": "node scripts/build-api.mjs",
-    "check:api-bundle": "node scripts/build-api.mjs && git diff --exit-code -- api/router.js"
+    "check:api-bundle": "node scripts/build-api.mjs && git diff --exit-code -- api/router.js",
+    "build:internal": "tsx scripts/build-internal.tsx",
+    "check:internal": "tsx scripts/build-internal.tsx && git diff --exit-code -- worker/src/internal-content.generated.ts"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
@@ -43,6 +45,7 @@
     "globals": "^17.6.0",
     "node-html-parser": "^9.0.20",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^8.0.12",
     "vitest": "^5.1.2"

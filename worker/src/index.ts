@@ -7,7 +7,9 @@ import { HttpError, checkOrigin, errorResponse, json, readJson } from './http';
 import { kbStatus, provision, purgeExpired, runMonitor, search, toc } from './regulation';
 import { rateLimit, requireHuman, verifyTurnstile } from './security';
 import { handleSimulate } from './simulate';
-import { ADMIN_LOGOUT_COOKIE, adminLogin, checkAllowance, commitUsage, d1UsageStore, identify, issueTicket, redeemTicket, usageSummary, type UsageContext, type UsageKind } from './usage';
+import { ABOUT_HTML, ABOUT_TOC } from './internal-content.generated';
+import { redactForVisitor } from './redact';
+import { ADMIN_LOGOUT_COOKIE, adminLogin, isAdmin, checkAllowance, commitUsage, d1UsageStore, identify, issueTicket, redeemTicket, usageSummary, type UsageContext, type UsageKind } from './usage';
 import { appendEvents, deleteSystem, exportAccount, listWorkspace, putSystem } from './workspace';
 
 type Handler = (req: Request, env: Env, params: Record<string, string>) => Promise<Response>;
@@ -28,11 +30,21 @@ async function aiRoute(req: Request, env: Env, kind: UsageKind, run: (admin: boo
   await checkAllowance(ctx, v, kind);
   const out = await run(v.admin);
   const extra = kind === 'assessment' ? { ticket: await issueTicket(ctx, v) } : {};
-  return withCookies(json({ ...out, ...extra }), await commitUsage(ctx, v, kind));
+  const body = { ...out, ...extra };
+  return withCookies(json(v.admin ? body : redactForVisitor(body)), await commitUsage(ctx, v, kind));
 }
 
 const routes: [string, RegExp, Handler][] = [
-  ['GET', /^\/api\/health$/, async (_r, env) => json({ ok: true, service: 'proviso-api', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(env.TURNSTILE_SECRET_KEY), semanticSearch: Boolean(env.VECTORS && env.AI), platform: 'cloudflare', time: new Date().toISOString() })],
+  // Public health is minimal; runtime details are for administrators only.
+  ['GET', /^\/api\/health$/, async (req, env) => {
+    const pub = { ok: true, service: 'proviso-api', ai: Boolean(env.ANTHROPIC_API_KEY), turnstile: Boolean(env.TURNSTILE_SECRET_KEY), accounts: true };
+    if (!(await isAdmin(usageCtx(env), req))) return json(pub);
+    return json({ ...pub, platform: 'cloudflare', semanticSearch: Boolean(env.VECTORS && env.AI), time: new Date().toISOString() });
+  }],
+  ['GET', /^\/api\/admin\/about$/, async (req, env) => {
+    if (!(await isAdmin(usageCtx(env), req))) throw new HttpError(403, 'admin_only', 'This page is available to the administrator only.');
+    return json({ toc: ABOUT_TOC, html: ABOUT_HTML, runtime: { platform: 'cloudflare', semanticSearch: Boolean(env.VECTORS && env.AI) } });
+  }],
 
   // Human verification
   ['POST', /^\/api\/verify-human$/, async (req, env) => {
@@ -67,7 +79,7 @@ const routes: [string, RegExp, Handler][] = [
     const ticketed = v.admin || (await redeemTicket(ctx, v, body.ticket));
     if (!ticketed) await checkAllowance(ctx, v, 'assessment');
     const out = await handleAnalyze(env, cloudflarePlatform(env, { admin: v.admin }), body as never);
-    return withCookies(json(out), ticketed ? v.setCookies : await commitUsage(ctx, v, 'assessment'));
+    return withCookies(json(v.admin ? out : redactForVisitor(out)), ticketed ? v.setCookies : await commitUsage(ctx, v, 'assessment'));
   }],
 
   // Copilot and live what-if explanations

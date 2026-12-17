@@ -13,5 +13,5 @@
     "types": ["vite/client", "node"],
     "paths": { "@shared/*": ["./shared/*"], "@/*": ["./src/*"] }
   },
-  "include": ["src", "shared", "tests"]
+  "include": ["src", "shared", "tests", "internal", "scripts/build-internal.tsx"]
 }

@@ -1,3 +1,4 @@
+import { useAllowance } from '@/components/Allowance';
 import clsx from 'clsx';
 import { BookOpen, Bell, Boxes, Cloud, CloudOff, FlaskConical, History, Info, LayoutDashboard, ListChecks, Menu, MessageSquareText, Plus, Settings, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -85,6 +86,7 @@ function SyncStatus() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const isAdmin = Boolean(useAllowance()?.admin);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
   return (
@@ -97,9 +99,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <SideNav />
         <div className="mt-auto px-1">
-          <Link to="/about" className="flex items-center gap-2 px-2 h-9 text-[14px] text-ink-2 hover:text-ink rounded hover:bg-neutral-tint">
-            <Info className="size-4" aria-hidden /> Behind the product
-          </Link>
+          {isAdmin && (
+            <Link to="/about" className="flex items-center gap-2 px-2 h-9 text-[14px] text-ink-2 hover:text-ink rounded hover:bg-neutral-tint">
+              <Info className="size-4" aria-hidden /> Behind the product
+            </Link>
+          )}
           <p className="px-2 mt-2 text-[12px] leading-snug text-muted">Preliminary, AI-assisted assessments. Not legal advice.</p>
         </div>
       </aside>
@@ -116,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             <SideNav onNavigate={() => setOpen(false)} />
-            <Link to="/about" className="text-[14px] text-ink-2 px-3">Behind the product</Link>
+            {isAdmin && <Link to="/about" className="text-[14px] text-ink-2 px-3">Behind the product</Link>}
           </div>
         </div>
       )}

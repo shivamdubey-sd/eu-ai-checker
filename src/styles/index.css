@@ -1,6 +1,7 @@
 @import '@fontsource-variable/schibsted-grotesk';
 @import '@fontsource-variable/source-sans-3';
 @import 'tailwindcss';
+@source '../../internal';
 
 /* Proviso design tokens.
    Petrol is the brand; violet is reserved for legal references (provision chips) so that

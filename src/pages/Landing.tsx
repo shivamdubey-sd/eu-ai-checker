@@ -53,7 +53,6 @@ export default function Landing() {
       <header className="max-w-[1200px] mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
         <Link to="/" aria-label="Proviso – AI Compliance Checker, home"><Logo descriptor /></Link>
         <nav className="flex items-center gap-1 md:gap-3 text-[14.5px]">
-          <Link to="/about" className="px-3 py-2 text-ink-2 hover:text-ink hidden sm:inline">Behind the product</Link>
           <Link to="/app" className="px-3 py-2 text-ink-2 hover:text-ink hidden sm:inline">Open the app</Link>
           <Link to="/app/assess" className="h-9 px-4 inline-flex items-center rounded-[var(--radius-control)] bg-brand text-white font-semibold hover:bg-brand-strong">Assess a system</Link>
         </nav>
@@ -104,7 +103,7 @@ export default function Landing() {
           <div>
             <h2 className="text-[30px] font-bold text-white">Built so you can check its work</h2>
             <p className="text-white/75 mt-3 text-[16px] leading-relaxed max-w-[46ch]">Compliance decisions need to be traceable. Proviso separates what the rules decide from what the model writes, and shows both.</p>
-            <Link to="/about" className="inline-flex items-center gap-1.5 mt-6 font-semibold text-white underline underline-offset-4">How the AI works <ArrowRight className="size-4" /></Link>
+            <Link to="/app" className="inline-flex items-center gap-1.5 mt-6 font-semibold text-white underline underline-offset-4">See it in the live demo <ArrowRight className="size-4" /></Link>
           </div>
           <dl className="grid sm:grid-cols-2 gap-x-10 gap-y-8">
             {[
@@ -160,7 +159,6 @@ export default function Landing() {
             <div className="flex gap-4">
               <a className="inline-flex items-center gap-1.5 hover:text-ink" href="https://www.linkedin.com/in/shivamdubey-productmanager/" target="_blank" rel="noreferrer"><UserRound className="size-4" />LinkedIn</a>
               <a className="inline-flex items-center gap-1.5 hover:text-ink" href="https://github.com/shivamdubey-sd/eu-ai-checker" target="_blank" rel="noreferrer"><Code2 className="size-4" />Source</a>
-              <Link className="hover:text-ink" to="/about">Behind the product</Link>
             </div>
           </div>
         </div>

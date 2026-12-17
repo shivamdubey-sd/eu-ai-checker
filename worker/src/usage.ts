@@ -127,7 +127,7 @@ export async function identify(ctx: UsageContext, req: Request): Promise<Visitor
   return { keys: [ipKey, `v:${vid}`], admin: await isAdmin(ctx, req), setCookies, ledger };
 }
 
-async function isAdmin(ctx: UsageContext, req: Request) {
+export async function isAdmin(ctx: UsageContext, req: Request) {
   if (!ctx.env.ADMIN_PASSPHRASE) return false;
   const c = getCookie(req, ADMIN_COOKIE);
   if (!c) return false;

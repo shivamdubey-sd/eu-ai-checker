@@ -1,3 +1,4 @@
+import React from 'react';
 // System architecture, drawn as accessible SVG.
 export function ArchitectureDiagram() {
   const box = (x: number, y: number, w: number, h: number, title: string, lines: string[], tone: 'brand' | 'plain' | 'cite' = 'plain') => (

@@ -117,7 +117,8 @@ async function metered<T>(p: Promise<T>): Promise<T> {
 }
 
 export const api = {
-  health: () => raw<{ ok: boolean; ai: boolean; turnstile: boolean; semanticSearch: boolean; platform?: string }>('/api/health'),
+  health: () => raw<{ ok: boolean; ai: boolean; turnstile: boolean; accounts: boolean; semanticSearch?: boolean; platform?: string }>('/api/health'),
+  adminAbout: () => raw<{ toc: [string, string][]; html: string; runtime: { platform: string; semanticSearch: boolean } }>('/api/admin/about'),
   extract: (description: string, previous?: { facts: Facts; meta: Record<string, FactMeta> } | null) => metered(guarded<ExtractResponse>('/api/assess/extract', { description, previous })),
   analyze: (description: string, facts: Facts, meta: Record<string, FactMeta>, ticket?: string) => metered(guarded<AnalyzeResponse>('/api/assess/analyze', { description, facts, meta, ticket })),
   copilot: (question: string, context: { systemName: string; category: string; purpose: string; obligations: string[] } | null) => metered(guarded<CopilotResponse>('/api/copilot', { question, context })),

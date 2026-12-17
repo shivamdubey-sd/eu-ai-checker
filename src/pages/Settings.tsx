@@ -1,5 +1,5 @@
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
-import { Download, KeyRound, LogOut, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Download, KeyRound, LogOut, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAllowance } from '@/components/Allowance';
 import { Button, Field, InfoNote, PageHeader, Panel, inputCls } from '@/components/ui';
@@ -15,9 +15,8 @@ export default function Settings() {
   const file = useRef<HTMLInputElement>(null);
   const [accounts, setAccounts] = useState<boolean | null>(null);
   const allowance = useAllowance();
-  const [pass, setPass] = useState('');
   useEffect(() => {
-    api.health().then((h) => setAccounts(h.platform !== 'vercel')).catch(() => setAccounts(false));
+    api.health().then((h) => setAccounts(h.accounts)).catch(() => setAccounts(false));
   }, []);
 
   const run = async (label: string, fn: () => Promise<void>) => {
@@ -129,23 +128,6 @@ export default function Settings() {
                 ))}
               </dl>
               <p className="text-[13px] text-ink-2 mt-3">This public demo allows each visitor one live assessment, three Copilot questions and one AI change explanation per 24 hours, under a global daily cap. Samples, the simulator, the regulation explorer and reports are unlimited.</p>
-              {allowance.adminAvailable && (
-                <div className="pt-4 mt-4 border-t border-line">
-                  {allowance.admin ? (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-brand"><ShieldCheck className="size-4" /> Administrator access on this browser</span>
-                      <Button size="sm" variant="ghost" loading={busy === 'adminout'} onClick={() => run('adminout', async () => { await api.adminLogout(); })}>Sign out of admin</Button>
-                    </div>
-                  ) : (
-                    <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); run('admin', async () => { await api.adminLogin(pass); setPass(''); setMsg({ tone: 'brand', text: 'Administrator access enabled on this browser for 30 days.' }); }); }}>
-                      <Field label="Administrator passphrase">
-                        <input type="password" autoComplete="current-password" className={`${inputCls} w-64`} value={pass} onChange={(e) => setPass(e.target.value)} />
-                      </Field>
-                      <Button type="submit" loading={busy === 'admin'} disabled={pass.length < 8}>Unlock</Button>
-                    </form>
-                  )}
-                </div>
-              )}
             </>
           ) : (
             <p className="text-[14px] text-ink-2">Usage information is unavailable right now.</p>
