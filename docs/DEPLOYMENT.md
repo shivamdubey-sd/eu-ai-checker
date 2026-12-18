@@ -6,7 +6,7 @@ The existing Vercel project builds from `main` (`npm run build`, output `dist`).
 
 Vercel environment variables:
 - `VITE_TURNSTILE_SITE_KEY`: public Turnstile site key (optional; without it the API runs without a challenge).
-- `ANTHROPIC_API_KEY`: only for the v1 compatibility endpoint `api/assess.js`.
+- `ANTHROPIC_API_KEY`: no longer used. The v1 endpoint `api/assess.js` is retired (returns 410) and the Vercel fallback has paid AI disabled unless `FALLBACK_AI=on`; the variable can be removed.
 
 ## API (Cloudflare Worker)
 
@@ -44,11 +44,11 @@ The Vercel API function reads `deploy/status.json`. When it reports a healthy Wo
 | Extraction cache | 30 days |
 | Copilot and what-if cache | 7 days |
 
-**Zero cost when idle.** No scheduled job calls a paid API: the Worker's daily cron only checks EUR-Lex for changes and purges expired rows; the daily deploy run and the retrieval comparison use Workers AI within its free allowance; the live evaluation and demo generation (`live-eval.yml`) run only when the owner triggers them. Hosting is on the Vercel Hobby and Cloudflare Workers Free plans, whose limits stop requests rather than bill for overage.
+**Zero cost when idle.** No scheduled job calls a paid API: the Worker's daily cron only checks EUR-Lex for changes and purges expired rows; there are no scheduled workflows, and deploys use Workers AI embeddings only within its free allowance; the live evaluation and demo generation (`live-eval.yml`) run only when the owner triggers them. Hosting is on the Vercel Hobby and Cloudflare Workers Free plans, whose limits stop requests rather than bill for overage.
 
 A visitor is identified by a salted hash of the IP address and a signed first-party cookie; an allowance is refused if either has used it, and failed AI calls do not use it. Samples, the deterministic simulator, the regulation explorer and PDF/CSV reports make no AI calls and are unlimited.
 
-**How enforceable each limit is.** On Cloudflare (D1) the visitor and global limits are shared by every request. On the Vercel fallback they are kept in memory per function instance, backed by a signed cookie ledger, so a determined user who clears cookies and lands on a fresh instance could get more; the global cap is likewise per instance there. The hard backstop on spend is a monthly limit on the Anthropic API key, set in the Anthropic Console (Settings > Limits).
+**How enforceable each limit is.** On Cloudflare (D1) the visitor and global limits are shared by every request. On the Vercel fallback they are kept in memory per function instance, backed by a signed cookie ledger, so a determined user who clears cookies and lands on a fresh instance could get more; the global cap is likewise per instance there. Since maintenance mode, the Vercel fallback refuses all paid AI routes, so it cannot bypass these limits. The hard backstop on spend is a monthly limit on the Anthropic API key, set in the Anthropic Console (Settings > Limits).
 
 **Administrator access.** Set the `ADMIN_PASSPHRASE` GitHub secret (copied to the Worker on deploy; add the same value as a Vercel environment variable if you need it on the fallback). Unlock on the Settings page; it lasts 30 days in that browser, allows 5 attempts per IP per day, and uses the separate administrator pool.
 

@@ -2,7 +2,7 @@
 
 **AI-Powered Regulatory Intelligence** for the EU AI Act.
 
-**Live:** https://eu-ai-checker.vercel.app
+**Live:** https://eu-ai-checker.vercel.app · **Status:** feature-complete, maintenance mode (Dec 2026). Live AI is owner-only by default; visitors see recorded, labelled AI demonstrations, so the public demo costs nothing when idle.
 
 Proviso turns a plain-language description of an AI system into a traceable EU AI Act assessment. It finds the rules that apply, explains each conclusion with its legal basis, maps obligations to the evidence an auditor would expect, and turns gaps into a remediation plan the team can track.
 
@@ -15,9 +15,9 @@ Proviso turns a plain-language description of an AI system into a traceable EU A
 | Conversational assessment | A fast model extracts ~40 regulatory facts from free text as schema-constrained JSON, each backed by a verbatim quote. Missing decisive facts produce targeted follow-up questions instead of a guess. |
 | Explainable classification | A deterministic rule engine (`shared/engine`) decides scope, Article 5 prohibitions, Annex I and Annex III high-risk status, the Article 6(3) derogation, Article 50 transparency and Chapter V general-purpose AI duties. Every step shows the facts used and the provisions it relies on. |
 | Agentic analysis | Retrieve decisive provisions → draft explanation, gaps, risks and plan → validate obligation IDs, citations and consistency with the rules → one controlled retry with explicit feedback → remove anything still invalid. |
-| Copilot with verified citations | Hybrid retrieval (Vectorize + D1 FTS5, reciprocal rank fusion). Quotes are checked word for word against retrieved text; unverifiable citations are removed, and answers with none left are withheld. |
+| Copilot with verified citations | Keyword-led retrieval (D1 FTS5) with semantic backfill (Vectorize), chosen on measured results. Quotes are checked word for word against retrieved text; unverifiable citations are removed, and unanswerable questions are declined. |
 | Evidence-based readiness | Transparent weighted score by obligation criticality. "Verified" counts only when all expected evidence is recorded. |
-| What-if simulator | Change purpose, role, profiling, oversight or deployment and compare categories, obligations and deadlines. Deterministic and instant. |
+| What-if simulator | Change purpose, role, profiling, oversight or deployment and compare categories, obligations and deadlines. Deterministic and instant, with an optional grounded AI explanation of the change. |
 | Governance workspace | Inventory, action centre, risk register, regulatory updates with impact analysis, PDF and CSV reports, and a SHA-256 hash-chained audit trail. |
 | Human oversight | Editable facts, reviewer overrides with written justification, sign-off. |
 
@@ -26,16 +26,19 @@ Knowledge base: the AI Act from EUR-Lex. Articles and annexes come from the cons
 ## Architecture
 
 ```
-Browser (React, Vercel) ──/api──▶ Cloudflare Worker ──▶ Claude (Haiku: extraction, Sonnet: analysis/copilot)
-   │ shared rule engine              │ guardrails, validators, orchestration
-   │ local workspace + audit chain   ├──▶ D1 (provisions + FTS5, accounts, systems, audit, rate limits)
-   │ PDF reports                     ├──▶ Vectorize + Workers AI (bge-small embeddings)
-                                     ├──▶ KV (response cache)
-                                     └──▶ Turnstile (human verification)
-GitHub Actions: CI (tests, eval, build) · Worker deploy · EUR-Lex ingestion
+Browser (React, Vercel) ──/api──▶ Vercel function ──proxy──▶ Cloudflare Worker ──▶ Claude (Haiku: extraction; Sonnet: analysis, Copilot, what-if)
+   │ shared rule engine            (fallback: no paid AI)      │ guardrails, validators, allowances, owner switch
+   │ local workspace + audit chain                              ├──▶ D1 (provisions + FTS5, accounts, systems, audit, usage, settings)
+   │ PDF/CSV reports, demo data                                 ├──▶ Vectorize + Workers AI (bge-small embeddings)
+                                                                └──▶ KV (response cache)
+GitHub Actions: CI · Worker deploy · EUR-Lex ingestion · owner-triggered live evaluation
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The product case study is in [docs/CASE_STUDY.md](docs/CASE_STUDY.md), and evaluation is in [docs/EVALUATION.md](docs/EVALUATION.md).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, AI workflows, retrieval, cost and access controls, security, product decisions
+- [docs/EVALUATION.md](docs/EVALUATION.md): datasets, methodology, retrieval and live AI results, limitations
+- [docs/MAINTENANCE.md](docs/MAINTENANCE.md): admin access, enabling public live AI, redeploy, rollback, KB refresh, restarting development
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): infrastructure setup and cost controls
+- [docs/CASE_STUDY.md](docs/CASE_STUDY.md): product case study
 
 ## Repository layout
 
@@ -44,9 +47,12 @@ shared/engine        Rule engine, obligation library, readiness score, validator
 shared/regulatory    Source registry, versioning, curated change log
 worker/              Cloudflare Worker API (TypeScript), D1 migrations
 src/                 React app (pages, components, store, reports)
-api/assess.js        v1 endpoint kept for compatibility (Vercel Function)
-scripts/             EUR-Lex parser, ingestion and embedding
-eval/                Evaluation runner -> src/data/eval-results.json
+server/              Vercel fallback API source (bundled to api/router.js)
+api/                 Vercel functions: router.js (generated), assess.js (retired v1, returns 410)
+internal/            Admin-only "Behind the product" content (rendered into the Worker at build time)
+shared/demo          Inputs for the recorded AI demonstrations
+scripts/             EUR-Lex parser and ingestion, embedding, API bundle, demo recording
+eval/                Retrieval datasets (dev, held-out), retrieval comparison, live evaluation harness and results
 tests/               Unit tests (vitest), integration checks, fixtures
 ```
 
@@ -60,7 +66,7 @@ cp worker/.dev.vars.example worker/.dev.vars        # add your own ANTHROPIC_API
 npm run dev                                          # app on http://localhost:5173 (proxies /api)
 ```
 
-Tests: `npx vitest run` (unit and rule scenarios) and `bash tests/integration/run-all.sh` (API checks against a mock model, normal and adversarial; regenerates `src/data/eval-results.json`).
+Tests: `npx vitest run` (unit, rule scenarios, retrieval), `bash tests/integration/run-all.sh` (API checks on both runtimes against a mock model, normal and adversarial; regenerates `src/data/eval-results.json`), and `node tests/assess-handler.test.mjs && node tests/fallback-closed.test.mjs` (paid AI fails closed outside the Worker). See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ## Deployment and configuration
 
@@ -70,10 +76,11 @@ The app deploys from `main` through the existing Vercel project. The API deploys
 |---|---|---|
 | GitHub Actions secret | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Deploy Worker, D1, Vectorize, Workers AI |
 | GitHub Actions secret | `ANTHROPIC_API_KEY` | Copied into the Worker as a secret |
-| GitHub Actions secret | `TURNSTILE_SECRET_KEY` | Human verification (server side) |
+| GitHub Actions secret | `ADMIN_PASSPHRASE` | Owner access at `/admin`; copied into the Worker |
+| GitHub Actions secret (optional) | `TURNSTILE_SECRET_KEY` | Human verification (server side) |
 | GitHub Actions secret (optional) | `N8N_WEBHOOK_URL` | Notification when EUR-Lex publishes a newer consolidated text |
-| Vercel env | `VITE_TURNSTILE_SITE_KEY` | Public Turnstile site key |
-| Vercel env | `ANTHROPIC_API_KEY` | Used only by the v1 compatibility endpoint |
+| Vercel env (optional) | `VITE_TURNSTILE_SITE_KEY` | Public Turnstile site key |
+| Vercel env | `ANTHROPIC_API_KEY` | No longer used (v1 endpoint retired; fallback has paid AI off); can be removed |
 
 No secret is committed; the browser never receives a model API key.
 

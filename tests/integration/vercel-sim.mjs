@@ -3,6 +3,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 process.env.ANTHROPIC_API_KEY = 'test-key';
+process.env.FALLBACK_AI ??= 'on'; // exercise the handlers; tests/fallback-closed.test.mjs covers the default
 process.env.ANTHROPIC_BASE_URL = 'http://127.0.0.1:8788';
 process.env.APP_ORIGIN ??= 'http://localhost:5173';
 const { default: handler } = await import('./router.mjs');

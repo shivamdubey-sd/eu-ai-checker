@@ -1,6 +1,21 @@
 # Evaluation
 
-Results are produced by the pipeline, written to `src/data/eval-results.json`, and displayed on the *Behind the product* page. No metric in the product is written by hand.
+Results are produced by the pipeline, written to `src/data/eval-results.json`, and displayed on the administrator-only *Behind the product* page. No metric in the product is written by hand. Final as of 18 Dec 2026 (maintenance mode).
+
+**Preserved datasets and outputs**
+
+| File | Contents |
+|---|---|
+| `shared/engine/scenarios.ts` | 30 rule scenarios with gold facts, expected category, determination, route and legal basis; their descriptions are also the live classification set |
+| `eval/retrieval-dev.json` | 30 labelled retrieval queries used during tuning |
+| `eval/retrieval-heldout.json` | 84 labelled retrieval queries (15 topics) written after tuning, never used to tune |
+| `deploy/retrieval-comparison.json` | Keyword vs semantic vs hybrid vs keyword-led results on both sets |
+| `eval/live-results.json` | Per-case output of the live evaluation (classification, facts, evidence, analysis, Copilot, latency, cost) |
+| `eval/live-status.txt` | Console log of that run, including spend |
+| `src/data/demo-ai.json` | The recorded responses replayed to visitors as demonstrations |
+| `src/data/eval-results.json` | Aggregated metrics shown in the product |
+
+Harnesses: `tests/engine.test.ts`, `tests/retrieval.test.ts`, `tests/integration/` (mock model, normal and adversarial), `eval/compare-retrieval.ts`, `eval/live-eval.ts`, `scripts/generate-demos.ts`.
 
 ## 1. Rule-engine scenarios (`shared/engine/scenarios.ts`, `tests/engine.test.ts`)
 

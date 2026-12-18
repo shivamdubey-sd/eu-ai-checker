@@ -33,6 +33,7 @@ const env = {
 } as unknown as Env;
 
 // Visitor allowances on this runtime: per-instance memory store plus a signed cookie ledger.
+const AI_ROUTES = new Set(['/api/assess/extract', '/api/assess/analyze', '/api/copilot', '/api/simulate']);
 const usage: UsageContext = { env, store: memoryUsageStore(), cookieLedger: true };
 
 let kb: { index: Bm25; meta: Record<string, string> } | null | undefined;
@@ -166,6 +167,11 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
       return send(res, 200, { publicAi: await publicAi(usage) });
     }
     if (method === 'POST' && p === '/api/admin/logout') return send(res, 200, { admin: false }, [ADMIN_LOGOUT_COOKIE]);
+    // Fail closed: the fallback runtime keeps its limits in per-instance memory, so it cannot enforce
+    // the global daily cap or the owner's public-AI switch reliably. Paid AI therefore runs only on the
+    // Cloudflare Worker unless FALLBACK_AI=on is set deliberately (used by the test harness).
+    if (AI_ROUTES.has(p) && process.env.FALLBACK_AI !== 'on')
+      throw new HttpError(503, 'ai_unavailable', 'Live AI is temporarily unavailable. Sample systems, demonstrations, the rule engine and the regulation explorer still work.');
     if (method === 'POST' && p === '/api/assess/extract') {
       const v = await identify(usage, webReq);
       await checkAllowance(usage, v, 'assessment');

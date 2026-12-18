@@ -6,8 +6,6 @@ on:
   push:
     branches: [main] # production only; v2-platform is covered by CI
     paths: ['worker/**', 'shared/**', 'scripts/**', 'kb/**', 'deploy/trigger.txt', '.github/workflows/deploy-api.yml']
-  schedule:
-    - cron: '41 5 * * *' # daily: picks up newly added secrets and catches token problems early
   workflow_dispatch:
     inputs:
       reingest:

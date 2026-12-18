@@ -98,7 +98,7 @@ A **single orchestrator with tool steps**, chosen over multi-agent designs becau
 |---|---|
 | Goal understanding | Extraction into a typed fact model |
 | Planning and conditional logic | Rule engine decides which questions matter; analysis only runs when information is sufficient |
-| Tool use | Retrieval (direct lookup + hybrid search), rule engine, cache |
+| Tool use | Retrieval (direct lookup + keyword-led search with semantic backfill), rule engine, cache |
 | Context management | Only decisive provisions and the obligation list are sent; excerpts truncated; facts summarised |
 | Missing-information detection | Ranked open questions with priority (decisive, important, optional) |
 | Validation and controlled retry | Obligation, citation and consistency checks; one retry with concrete errors; removal of residual invalid items |
@@ -107,7 +107,7 @@ A **single orchestrator with tool steps**, chosen over multi-agent designs becau
 
 ## 10. RAG architecture
 
-Official EUR-Lex HTML → parser (articles by paragraph, annexes by point, recitals) → amendment flags and version metadata → D1 + FTS5 and Vectorize embeddings → hybrid retrieval with RRF → citation verification by exact quote match. Binding provisions and recitals are labelled throughout. A daily monitor flags newer consolidated versions.
+Official EUR-Lex HTML → parser (articles by paragraph, annexes by point, recitals) → amendment flags and version metadata → D1 + FTS5 and Vectorize embeddings → keyword-led retrieval with semantic backfill (equal-weight fusion was measured and rejected) → citation verification by exact quote match. Binding provisions and recitals are labelled throughout. A daily monitor flags newer consolidated versions.
 
 ## 11. Responsible AI and governance
 
