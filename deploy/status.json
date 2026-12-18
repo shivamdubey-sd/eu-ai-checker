@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-17T21:26:58.263Z",
-  "commit": "6038ebb51c091d60a89c1a4a9a5e57397ee3b803",
+  "updatedAt": "2026-12-18T11:37:26.536Z",
+  "commit": "777d83a2fbf056772c3d30d9c29afb3af58ceed6",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -30,14 +30,19 @@
       "article": 624,
       "recital": 247
     },
-    "monitor": null,
+    "monitor": {
+      "id": "2026-12-18T04:17:59.214Z",
+      "checked_at": "2026-12-18T04:17:59.214Z",
+      "status": "warn",
+      "detail": "Could not read consolidated versions from EUR-Lex."
+    },
     "semanticSearch": true
   },
   "steps": {
     "workerSecrets": "success",
     "kbChunksBefore": "961",
-    "ingest": "success",
-    "compare": "success",
+    "ingest": "skipped",
+    "compare": "skipped",
     "smoke": "success"
   },
   "workerSecretNames": [
@@ -52,13 +57,13 @@
       "🚧 Creating index: 'proviso-ai-act'",
       "  vectorize.index.duplicate_name - Index name \"proviso-ai-act\" [code: 3002]",
       "  If you think this is a bug, please open an issue at: \u001b[4mhttps://github.com/cloudflare/workers-sdk/issues/new/choose\u001b[0m",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-17_21-26-16_602.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-18_11-37-04_588.log\""
     ],
     "deploy": [
       " ⛅️ wrangler 4.173.1 (update available 4.176.0)",
       "───────────────────────────────────────────────",
       "Total Upload: 870.99 KiB / gzip: 176.58 KiB",
-      "Worker Startup Time: 13 ms",
+      "Worker Startup Time: 30 ms",
       "Your Worker has access to the following bindings:",
       "Binding                                                            Resource                  ",
       "env.CACHE (inherited)                                              KV Namespace              ",
@@ -74,87 +79,19 @@
       "env.PER_IP_DAILY_ASSESS (\"1\")                                      Environment Variable      ",
       "env.PER_IP_DAILY_COPILOT (\"3\")                                     Environment Variable      ",
       "env.RETENTION_DAYS (\"365\")                                         Environment Variable      ",
-      "Uploaded proviso-api (2.69 sec)",
-      "Deployed proviso-api triggers (1.22 sec)",
+      "Uploaded proviso-api (3.07 sec)",
+      "Deployed proviso-api triggers (1.04 sec)",
       "  https://proviso-api.shivamdubey961.workers.dev",
       "  schedule: 17 4 * * *",
-      "Current Version ID: db019385-7ba8-4874-bfda-33ba7b0ec639"
+      "Current Version ID: bf1d430a-05b5-4150-bae0-f39a9f27c2ce"
     ],
     "migrations": [
       " ⛅️ wrangler 4.173.1 (update available 4.176.0)",
       "───────────────────────────────────────────────",
       "Resource location: remote ",
-      "Migrations to be applied:",
-      "┌───────────────────┐",
-      "│ name              │",
-      "├───────────────────┤",
-      "│ 0003_settings.sql │",
-      "└───────────────────┘",
-      "? About to apply 1 migration(s)",
-      "Your database may not be available to serve requests during the migration, continue?",
-      "🤖 Using fallback value in non-interactive context: yes",
-      "🌀 Executing on remote database proviso (3d81ee53-53dc-40f2-8f72-d27fa399a33f):",
-      "🌀 To execute on your local development database, remove the --remote flag from your wrangler command.",
-      "🚣 Executed 2 commands in 0.37ms",
-      "┌───────────────────┬────────┐",
-      "│ name              │ status │",
-      "├───────────────────┼────────┤",
-      "│ 0003_settings.sql │ ✅     │",
-      "└───────────────────┴────────┘"
+      "✅ No migrations to apply!"
     ],
-    "ingest": [
-      "      \"served_by\": \"v3-prod\",",
-      "      \"served_by_region\": \"ENAM\",",
-      "      \"served_by_colo\": \"EWR\",",
-      "      \"served_by_primary\": true,",
-      "      \"timings\": {",
-      "        \"sql_duration_ms\": 118.4249",
-      "      },",
-      "      \"duration\": 118.4249,",
-      "      \"changes\": 8413,",
-      "      \"last_row_id\": 9,",
-      "      \"changed_db\": true,",
-      "      \"size_after\": 2260992,",
-      "      \"rows_read\": 965,",
-      "      \"rows_written\": 5774,",
-      "      \"num_tables\": 19,",
-      "      \"total_attempts\": 1",
-      "    }",
-      "  }",
-      "]",
-      "\rEmbedded 50/961\rEmbedded 100/961\rEmbedded 150/961\rEmbedded 200/961\rEmbedded 250/961\rEmbedded 300/961\rEmbedded 350/961\rEmbedded 400/961\rEmbedded 450/961\rEmbedded 500/961\rEmbedded 550/961\rEmbedded 600/961\rEmbedded 650/961\rEmbedded 700/961\rEmbedded 750/961\rEmbedded 800/961\rEmbedded 850/961\rEmbedded 900/961\rEmbedded 950/961\rEmbedded 961/961",
-      "Wrote build/vectors.ndjson",
-      " ⛅️ wrangler 4.173.1 (update available 4.176.0)",
-      "───────────────────────────────────────────────",
-      "✨ Enqueued 961 vectors into index 'proviso-ai-act' for upsertion. Mutation changeset identifier: 90720271-ee80-4aca-9010-460cace61a2f",
-      "✅ Successfully enqueued 961 vectors into index 'proviso-ai-act' for upsertion."
-    ],
-    "compare": [
-      "      \"mrr\": 0.74",
-      "    },",
-      "    \"semantic\": {",
-      "      \"queries\": 84,",
-      "      \"recallAt1\": 38,",
-      "      \"recallAt5\": 71,",
-      "      \"recallAt8\": 79,",
-      "      \"mrr\": 0.51",
-      "    },",
-      "    \"hybrid\": {",
-      "      \"queries\": 84,",
-      "      \"recallAt1\": 42,",
-      "      \"recallAt5\": 89,",
-      "      \"recallAt8\": 96,",
-      "      \"mrr\": 0.6",
-      "    },",
-      "    \"keywordLedBackfill\": {",
-      "      \"queries\": 84,",
-      "      \"recallAt1\": 61,",
-      "      \"recallAt5\": 93,",
-      "      \"recallAt8\": 95,",
-      "      \"mrr\": 0.74",
-      "    }",
-      "  }",
-      "}"
-    ]
+    "ingest": null,
+    "compare": null
   }
 }
