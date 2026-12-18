@@ -64,7 +64,7 @@ export default function Landing() {
           <h1 className="font-display text-[40px] md:text-[54px] leading-[1.04] font-bold tracking-[-0.03em] max-w-[14ch]">Understand your AI risks. Navigate EU AI Act compliance.</h1>
           <p className="text-[18px] text-ink-2 mt-5 max-w-[52ch] leading-relaxed">Describe an AI system in plain language. Proviso finds the rules that apply, explains why with citations to the regulation, and turns the gaps into a plan your team can track.</p>
           <div className="flex flex-wrap gap-3 mt-8">
-            <button onClick={demo} className="h-11 px-5 inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-brand text-white font-semibold text-[15px] hover:bg-brand-strong"><Compass className="size-4" />Explore the live demo</button>
+            <button onClick={demo} className="h-11 px-5 inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-brand text-white font-semibold text-[15px] hover:bg-brand-strong"><Compass className="size-4" />Explore Proviso</button>
             <Link to="/app/assess" className="h-11 px-5 inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-surface font-semibold text-[15px] hover:border-ink-2">Assess your AI system <ArrowRight className="size-4" /></Link>
           </div>
           <p className="text-[13px] text-muted mt-4">No sign-up. Sample data included. Preliminary assessments, not legal advice.</p>
