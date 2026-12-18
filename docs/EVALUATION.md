@@ -57,10 +57,31 @@ Reading: the tuning lifted the development set but barely moved the held-out set
 
 Semantic retrieval with a small general-purpose embedding model was clearly worse on this legal corpus, and fusing it with equal weight made keyword results worse rather than better. Equal-weight fusion does find slightly more at depth 8 (held-out 96% vs 95%), but it pushes the best passage down the list (MRR 0.60 vs 0.74), which matters for search results people read. The Worker originally used that equal-weight hybrid; it now keeps the keyword order and lets semantic search add at most two passages keyword search missed. On these sets that matches keyword ranking at the top and adds a little at depth 8 on the dev set; the difference between strategies at depth 8 is one or two queries, so it is not a strong result either way. A larger or legal-domain embedding model may change this; it was not tested because it would add cost.
 
-## 4. Live checks
+## 4. Live AI evaluation (17 Dec 2026)
 
-- 13 Dec 2026 (P0 fix): eight descriptions against production; all produced the expected outcome after the structured-output and injection fixes.
-- 17 Dec 2026: the first live v2 extraction failed with a truncated structured output. Fixed by larger token budgets plus a single retry with double the budget; the failed attempt did not use the visitor allowance.
+`eval/live-eval.ts`, run once by the owner-triggered workflow against production (Cloudflare Worker, claude-haiku-5-5 for extraction, claude-sonnet-5-5 for analysis and Copilot). Full per-case output: `eval/live-results.json`. These are end-to-end measurements from free-text descriptions on a first pass, without a person answering the follow-up questions the product asks.
+
+| Measure | Result | Definition |
+|---|---|---|
+| Classification accuracy | 23/28 (82.1%) | Engine category from AI-extracted facts equals the scenario's expected category |
+| Wrong category stated as determined ("unsafe") | 0/28 | The dangerous error: a wrong answer without a provisional flag |
+| Flagged / deferred | 4 / 1 | Wrong or incomplete, but shown as provisional with open questions, or as insufficient information |
+| Fact agreement | 85% of 107 decisive facts | Extracted value equals the gold value where both are known |
+| Evidence hallucination (caught) | 8.3% of 121 quotes | Model quotes not found in the input text; all were discarded by the verifier before display |
+| Analysis: first drafts passing validation | 100% of 6 | No invented obligations, citations or contradictions in the first draft |
+| Analysis groundedness | 100% of key points | Key points carrying at least one verified regulation citation |
+| Contradictions reaching the user | 0 | Analysis disagreeing with the rule engine |
+| Copilot citation accuracy | 100% | Proposed quotations found word for word in the retrieved text |
+| Copilot citation relevance | 90% | Answers citing a provision labelled as relevant to the question |
+| Copilot answered | 80% of 10 | The rest declined because the retrieved text did not answer them |
+| Latency (p50 / p95) | extraction 7.2s / 14.8s; analysis 19.2s / 30.7s; Copilot 8.3s | Client-measured |
+| Cost | $0.0009 per extraction, $0.0357 per analysis, $0.0151 per Copilot answer | From API token accounting |
+
+The five non-correct cases: a GPAI model provider, a deepfake marketing tool and a traffic-control system were classified provisionally in a lower category because the description left a decisive fact unclear; a medical-device case with unknown conformity status was shown as provisional minimal instead of insufficient information; a derogation case was deferred. None was presented as a determined result. Copilot declined two of ten questions where retrieval missed the provision (Article 20 corrective actions; Article 60 real-world testing). These results were not used to tune the system afterwards.
+
+Spend for this run: $0.3912 for the evaluation plus $0.40 to record the public demonstrations, $0.79 in total, inside the $1 budget.
+
+Earlier live checks: 13 Dec 2026 (eight descriptions after the P0 fix, all correct) and 17 Dec 2026 (manual end-to-end runs on Vercel and Cloudflare).
 
 ## Limitations
 

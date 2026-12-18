@@ -5,7 +5,7 @@ import { classify } from '@shared/engine/classify';
 import { emptyFacts, getFact, setFact } from '@shared/engine/catalog';
 import type { FactMeta, Facts, MissingFact } from '@shared/engine/types';
 import { AllowanceNote, aiLive, exhausted, useAllowance } from '@/components/Allowance';
-import { DEMO, demoLabel } from '@/lib/demo';
+import { demoLabel, useDemo } from '@/lib/demo';
 import { FactsEditor } from '@/components/FactsEditor';
 import { ActivityTimeline } from '@/components/Trace';
 import { Button, DeterminationTag, Field, InfoNote, PageHeader, Panel, ProvisionChip, RiskBadge, inputCls } from '@/components/ui';
@@ -35,6 +35,7 @@ export default function Assess() {
   const [answered, setAnswered] = useState(0);
   const [ticket, setTicket] = useState<string | undefined>();
   const allowance = useAllowance();
+  const DEMO = useDemo();
   const live = aiLive(allowance);
   const template = TEMPLATES.find((t) => t.text === text.trim());
   const demoExtraction = !live && template ? DEMO.extractions[template.id] : undefined;

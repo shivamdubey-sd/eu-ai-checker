@@ -7,7 +7,7 @@ import { SCENARIOS } from '@shared/engine/scenarios';
 import type { ClassificationResult, Facts } from '@shared/engine/types';
 import { Button, DeterminationTag, InfoNote, PageHeader, Panel, ProvisionChip, RiskBadge, Select } from '@/components/ui';
 import { AllowanceNote, aiLive, exhausted, useAllowance } from '@/components/Allowance';
-import { DEMO, demoLabel } from '@/lib/demo';
+import { demoLabel, useDemo } from '@/lib/demo';
 import { DEMO_SIMULATIONS, applyLever as applyDemoLever, simulationFacts } from '@shared/demo/definitions';
 import { ActivityTimeline } from '@/components/Trace';
 import { ApiError, api, type SimulateResponse } from '@/lib/api';
@@ -74,6 +74,7 @@ export default function Simulator() {
   const diff = { added: result.obligations.filter((o) => !baseIds.has(o.id)).map((o) => o.title), removed: baseResult.obligations.filter((o) => !nowIds.has(o.id)).map((o) => o.title) };
   const changed = LEVERS.filter((l) => leverValue(facts, l.path) !== leverValue(base.facts, l.path));
   const allowance = useAllowance();
+  const DEMO = useDemo();
   const [explain, setExplain] = useState<SimulateResponse | null>(null);
   const [explainErr, setExplainErr] = useState<string | null>(null);
   const [explaining, setExplaining] = useState(false);

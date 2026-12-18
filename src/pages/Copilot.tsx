@@ -2,7 +2,7 @@ import { BadgeCheck, ExternalLink, Send, ShieldAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ActivityTimeline } from '@/components/Trace';
 import { AllowanceNote, aiLive, exhausted, useAllowance } from '@/components/Allowance';
-import { DEMO, demoLabel, demoReady } from '@/lib/demo';
+import { demoLabel, useDemo } from '@/lib/demo';
 import { Button, InfoNote, PageHeader, Panel, Select } from '@/components/ui';
 import { ApiError, api, type CopilotResponse } from '@/lib/api';
 import { CATEGORY } from '@/lib/format';
@@ -42,6 +42,8 @@ function Md({ text }: { text: string }) {
 
 export default function Copilot() {
   const allowance = useAllowance();
+  const DEMO = useDemo();
+  const demoReady = Boolean(DEMO.generatedAt);
   const { systems } = useStore();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState('');

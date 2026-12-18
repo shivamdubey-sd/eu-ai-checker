@@ -1,7 +1,7 @@
 import { SCENARIOS } from '@shared/engine/scenarios';
 import type { ObligationProgress } from '@shared/engine/readiness';
 import { applyAnalysis, newSystem } from './derive';
-import { DEMO } from './demo';
+import { getDemo } from './demo';
 import type { AISystem } from './model';
 
 // Sample workspace for demos. Facts come from the evaluation scenarios; progress values are
@@ -30,6 +30,7 @@ export function buildSampleWorkspace(): AISystem[] {
       for (const e of ob.evidence) if (status === 'verified' || p.evidence?.includes(e.id)) evidence[e.id] = { provided: true, note: 'Sample evidence', updatedAt: sys.createdAt };
       sys.progress[oid] = { status, evidence, owner: p.owner.split(',')[0] };
     }
+    const DEMO = getDemo();
     const demo = DEMO.analyses[p.id];
     if (demo) {
       sys = applyAnalysis(sys, demo);

@@ -3,6 +3,7 @@ import { api } from './api';
 import { uid } from './format';
 import type { AISystem, AuditEvent } from './model';
 import { buildSampleWorkspace } from './samples';
+import { loadDemo } from './demo';
 
 // Workspace store. Anonymous visitors: data lives only in this browser (localStorage).
 // Signed-in users: the same data is mirrored to their account (Cloudflare D1), scoped by user.
@@ -178,9 +179,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [state.systems, user, log],
   );
 
+  const loadingSamples = useRef(false);
   const loadSamples = useCallback(() => {
-    const samples = buildSampleWorkspace();
-    for (const s of samples) save(s, { type: 'system_created', summary: `Loaded sample system ${s.name}`, payload: { sample: true, category: s.result.category } });
+    if (loadingSamples.current) return;
+    loadingSamples.current = true;
+    // Demo analyses are attached to samples, so wait for that chunk (already prefetched after first render).
+    loadDemo().then(() => {
+      const samples = buildSampleWorkspace();
+      for (const s of samples) save(s, { type: 'system_created', summary: `Loaded sample system ${s.name}`, payload: { sample: true, category: s.result.category } });
+      loadingSamples.current = false;
+    });
   }, [save]);
 
   const clearAll = useCallback(() => {
