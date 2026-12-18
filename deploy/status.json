@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-18T11:37:26.536Z",
-  "commit": "777d83a2fbf056772c3d30d9c29afb3af58ceed6",
+  "updatedAt": "2026-12-18T17:17:27.386Z",
+  "commit": "3beb1e8d620fcf597355bbcfbd826e0305f753f8",
   "secretsPresent": {
     "CLOUDFLARE_API_TOKEN": true,
     "CLOUDFLARE_ACCOUNT_ID (secret or derived)": true,
@@ -42,7 +42,7 @@
     "workerSecrets": "success",
     "kbChunksBefore": "961",
     "ingest": "skipped",
-    "compare": "skipped",
+    "compare": "success",
     "smoke": "success"
   },
   "workerSecretNames": [
@@ -57,13 +57,13 @@
       "🚧 Creating index: 'proviso-ai-act'",
       "  vectorize.index.duplicate_name - Index name \"proviso-ai-act\" [code: 3002]",
       "  If you think this is a bug, please open an issue at: \u001b[4mhttps://github.com/cloudflare/workers-sdk/issues/new/choose\u001b[0m",
-      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-18_11-37-04_588.log\""
+      "🪵  Logs were written to \"/home/runner/.config/.wrangler/logs/wrangler-2026-12-18_17-16-48_421.log\""
     ],
     "deploy": [
       " ⛅️ wrangler 4.173.1 (update available 4.176.0)",
       "───────────────────────────────────────────────",
-      "Total Upload: 870.99 KiB / gzip: 176.58 KiB",
-      "Worker Startup Time: 30 ms",
+      "Total Upload: 870.93 KiB / gzip: 176.54 KiB",
+      "Worker Startup Time: 11 ms",
       "Your Worker has access to the following bindings:",
       "Binding                                                            Resource                  ",
       "env.CACHE (inherited)                                              KV Namespace              ",
@@ -79,11 +79,11 @@
       "env.PER_IP_DAILY_ASSESS (\"1\")                                      Environment Variable      ",
       "env.PER_IP_DAILY_COPILOT (\"3\")                                     Environment Variable      ",
       "env.RETENTION_DAYS (\"365\")                                         Environment Variable      ",
-      "Uploaded proviso-api (3.07 sec)",
-      "Deployed proviso-api triggers (1.04 sec)",
+      "Uploaded proviso-api (3.02 sec)",
+      "Deployed proviso-api triggers (0.69 sec)",
       "  https://proviso-api.shivamdubey961.workers.dev",
       "  schedule: 17 4 * * *",
-      "Current Version ID: bf1d430a-05b5-4150-bae0-f39a9f27c2ce"
+      "Current Version ID: 09b3e9f1-71f8-475b-a5aa-95960ece3abf"
     ],
     "migrations": [
       " ⛅️ wrangler 4.173.1 (update available 4.176.0)",
@@ -92,6 +92,32 @@
       "✅ No migrations to apply!"
     ],
     "ingest": null,
-    "compare": null
+    "compare": [
+      "      \"mrr\": 0.74",
+      "    },",
+      "    \"semantic\": {",
+      "      \"queries\": 84,",
+      "      \"recallAt1\": 38,",
+      "      \"recallAt5\": 71,",
+      "      \"recallAt8\": 79,",
+      "      \"mrr\": 0.51",
+      "    },",
+      "    \"hybrid\": {",
+      "      \"queries\": 84,",
+      "      \"recallAt1\": 42,",
+      "      \"recallAt5\": 89,",
+      "      \"recallAt8\": 96,",
+      "      \"mrr\": 0.6",
+      "    },",
+      "    \"keywordLedBackfill\": {",
+      "      \"queries\": 84,",
+      "      \"recallAt1\": 61,",
+      "      \"recallAt5\": 93,",
+      "      \"recallAt8\": 95,",
+      "      \"mrr\": 0.74",
+      "    }",
+      "  }",
+      "}"
+    ]
   }
 }
